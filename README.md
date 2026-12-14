@@ -20,7 +20,7 @@ Keep the SSL Labs client behind a testable boundary. Unit tests must not call th
 
 ## Current repository contents
 
-The repository starts with Go-oriented project documentation and ignore rules. Application implementation will be added through the ordered Passport project stories.
+The repository contains a Go module, an initial `internal/passport` package boundary, and Go-oriented ignore rules. The application implementation will be added through the ordered Passport project stories.
 
 ## Development checks
 
