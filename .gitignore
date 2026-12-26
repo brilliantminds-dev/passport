@@ -32,3 +32,21 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Passport monorepo local build and test outputs
+/services/passport-grpc/build/
+/services/passport-grpc/cmake-build-*/
+/mobile/passport-mobile/.dart_tool/
+/mobile/passport-mobile/.flutter-plugins*
+/mobile/passport-mobile/build/
+/mobile/passport-mobile/coverage/
+/mobile/passport-mobile/android/local.properties
+/mobile/passport-mobile/ios/Pods/
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.DS_Store
