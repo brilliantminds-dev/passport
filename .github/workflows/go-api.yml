@@ -1,0 +1,28 @@
+name: Passport Go API CI
+on:
+  push:
+    paths: ['services/passport-api/**', 'proto/**', 'Taskfile.yml', '.github/workflows/go-api.yml']
+  pull_request:
+    paths: ['services/passport-api/**', 'proto/**', 'Taskfile.yml', '.github/workflows/go-api.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/passport-api/go.mod
+          cache: false
+      - uses: go-task/setup-task@v1
+        with:
+          version: '3.x'
+      - name: Install analysis tooling
+        run: |
+          go install github.com/securego/gosec/v2/cmd/gosec@v2.22.4
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - name: Run test, lint and analysis
+        run: task api:check
