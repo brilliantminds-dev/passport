@@ -1,0 +1,138 @@
+version: '3'
+
+tasks:
+  default:
+    cmds: ['task --list-all']
+
+  api:test:
+    desc: Go tests with race detection and coverage
+    dir: services/passport-api
+    cmds: ['go test -race -cover ./...']
+
+  api:format:
+    desc: Format Go source
+    dir: services/passport-api
+    cmds: ['go fmt ./...']
+
+  api:lint:
+    desc: Check Go formatting and vet
+    dir: services/passport-api
+    cmds:
+      - |
+        files="$(gofmt -l .)"
+        if [ -n "$files" ]; then printf '%s\n' "$files"; exit 1; fi
+      - go vet ./...
+
+  api:analysis:
+    desc: Run SAST and Go vulnerability analysis
+    dir: services/passport-api
+    cmds:
+      - gosec ./...
+      - govulncheck ./...
+
+  api:check:
+    desc: Run all non-mutating Go quality gates
+    cmds:
+      - task: api:lint
+      - task: api:test
+      - task: api:analysis
+
+  grpc:configure:
+    desc: Configure CMake and compile database
+    dir: services/passport-grpc
+    preconditions:
+      - sh: test -f CMakeLists.txt
+        msg: Initialize CMake in its learning story first.
+    cmds:
+      - cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DBUILD_TESTING=ON
+
+  grpc:test:
+    desc: Build C++ and run CTest / GoogleTest
+    dir: services/passport-grpc
+    cmds:
+      - task: grpc:configure
+      - cmake --build build --parallel
+      - ctest --test-dir build --output-on-failure --no-tests=error
+
+  grpc:format:
+    desc: Format C++ source and headers outside build/
+    dir: services/passport-grpc
+    preconditions:
+      - sh: test -f CMakeLists.txt
+        msg: Initialize CMake first.
+    cmds:
+      - |
+        find . -path ./build -prune -o -type f \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' -o -name '*.h' -o -name '*.hpp' \) -exec clang-format -i {} +
+
+  grpc:lint:
+    desc: Check formatting and run clang-tidy
+    dir: services/passport-grpc
+    cmds:
+      - task: grpc:configure
+      - cmake --build build --parallel
+      - |
+        find . -path ./build -prune -o -type f \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' -o -name '*.h' -o -name '*.hpp' \) -exec clang-format --dry-run --Werror {} +
+      - |
+        find . -path ./build -prune -o -type f \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' \) -exec clang-tidy -p build --warnings-as-errors='*' {} +
+
+  grpc:analysis:
+    desc: Run cppcheck static analysis
+    dir: services/passport-grpc
+    preconditions:
+      - sh: test -f CMakeLists.txt
+        msg: Initialize CMake first.
+    cmds:
+      - cppcheck --enable=warning,style,performance,portability --error-exitcode=1 -i build .
+
+  grpc:check:
+    desc: Run all non-mutating C++ quality gates
+    cmds:
+      - task: grpc:test
+      - task: grpc:lint
+      - task: grpc:analysis
+
+  mobile:deps:
+    desc: Restore Flutter dependencies
+    dir: mobile/passport-mobile
+    preconditions:
+      - sh: test -f pubspec.yaml
+        msg: Initialize Flutter in its learning story first.
+    cmds: ['flutter pub get']
+
+  mobile:test:
+    desc: Flutter unit and widget tests with coverage
+    dir: mobile/passport-mobile
+    cmds:
+      - task: mobile:deps
+      - flutter test --coverage
+
+  mobile:format:
+    desc: Format Dart source
+    dir: mobile/passport-mobile
+    preconditions:
+      - sh: test -f pubspec.yaml
+        msg: Initialize Flutter first.
+    cmds: ['dart format lib test']
+
+  mobile:lint:
+    desc: Check Dart formatting and Flutter lint rules
+    dir: mobile/passport-mobile
+    cmds:
+      - task: mobile:deps
+      - dart format --output=none --set-exit-if-changed lib test
+      - flutter analyze --fatal-infos --fatal-warnings
+
+  mobile:analysis:
+    desc: Dart static analysis and dependency inventory
+    dir: mobile/passport-mobile
+    cmds:
+      - task: mobile:deps
+      - dart analyze --fatal-infos
+      - flutter pub deps
+
+  mobile:check:
+    desc: Run all non-mutating Flutter quality gates
+    cmds:
+      - task: mobile:lint
+      - task: mobile:test
+      - task: mobile:analysis
