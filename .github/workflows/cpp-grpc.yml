@@ -1,0 +1,30 @@
+name: Passport C++ gRPC CI
+on:
+  push:
+    paths: ['services/passport-grpc/**', 'proto/**', 'Taskfile.yml', '.github/workflows/cpp-grpc.yml']
+  pull_request:
+    paths: ['services/passport-grpc/**', 'proto/**', 'Taskfile.yml', '.github/workflows/cpp-grpc.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scaffold notice
+        if: ${{ hashFiles('services/passport-grpc/CMakeLists.txt') == '' }}
+        run: echo "::notice::C++ project not initialized; tasks activate when CMakeLists.txt is created."
+      - uses: go-task/setup-task@v1
+        if: ${{ hashFiles('services/passport-grpc/CMakeLists.txt') != '' }}
+        with:
+          version: '3.x'
+      - name: Install build and analysis tooling
+        if: ${{ hashFiles('services/passport-grpc/CMakeLists.txt') != '' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ clang-format clang-tidy cppcheck protobuf-compiler protobuf-compiler-grpc libprotobuf-dev libgrpc++-dev libcurl4-openssl-dev libgtest-dev libgmock-dev
+      - name: Run test, lint and analysis
+        if: ${{ hashFiles('services/passport-grpc/CMakeLists.txt') != '' }}
+        run: task grpc:check
