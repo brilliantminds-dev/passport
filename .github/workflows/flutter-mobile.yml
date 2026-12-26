@@ -1,0 +1,29 @@
+name: Passport Flutter Mobile CI
+on:
+  push:
+    paths: ['mobile/passport-mobile/**', 'Taskfile.yml', '.github/workflows/flutter-mobile.yml']
+  pull_request:
+    paths: ['mobile/passport-mobile/**', 'Taskfile.yml', '.github/workflows/flutter-mobile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scaffold notice
+        if: ${{ hashFiles('mobile/passport-mobile/pubspec.yaml') == '' }}
+        run: echo "::notice::Flutter project not initialized; tasks activate when pubspec.yaml is created."
+      - uses: subosito/flutter-action@v2
+        if: ${{ hashFiles('mobile/passport-mobile/pubspec.yaml') != '' }}
+        with:
+          channel: stable
+      - uses: go-task/setup-task@v1
+        if: ${{ hashFiles('mobile/passport-mobile/pubspec.yaml') != '' }}
+        with:
+          version: '3.x'
+      - name: Run test, lint and analysis
+        if: ${{ hashFiles('mobile/passport-mobile/pubspec.yaml') != '' }}
+        run: task mobile:check
