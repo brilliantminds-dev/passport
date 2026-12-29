@@ -1,0 +1,56 @@
+# Horizontal Pod Autoscaler — Passport Go REST API
+#
+# Scales the API Deployment between minReplicas and maxReplicas based on
+# CPU and memory utilization. When mobile traffic spikes, Kubernetes
+# adds pods automatically. When traffic drops, it scales back down.
+#
+# Requires the metrics-server to be installed on the cluster:
+#   kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: passport-api-hpa
+  namespace: passport
+  labels:
+    app: passport-api
+    app.kubernetes.io/part-of: passport
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: passport-api
+
+  minReplicas: 2    # always keep 2 running for HA
+  maxReplicas: 10   # scale up to 10 under heavy mobile traffic
+
+  metrics:
+    # Scale up when average CPU across all pods exceeds 60%
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+
+    # Scale up when average memory across all pods exceeds 70%
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30    # react to traffic spikes within 30s
+      policies:
+        - type: Pods
+          value: 2                       # add at most 2 pods per scaling event
+          periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300   # wait 5 min before scaling down (avoid flapping)
+      policies:
+        - type: Pods
+          value: 1                       # remove at most 1 pod per scaling event
+          periodSeconds: 120

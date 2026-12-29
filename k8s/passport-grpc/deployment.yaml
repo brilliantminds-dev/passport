@@ -1,0 +1,119 @@
+# Kubernetes Deployment — Passport C++ gRPC Scanner
+#
+# Private service — no public endpoint, no LoadBalancer Service.
+# Reached only from passport-api pods via ClusterIP Service on port 50051.
+#
+# Security hardening:
+#   - Non-root UID 1001
+#   - Read-only root filesystem
+#   - All capabilities dropped
+#   - No privilege escalation
+#   - Secrets from passport-grpc-secrets only
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: passport-grpc
+  namespace: passport
+  labels:
+    app: passport-grpc
+    app.kubernetes.io/part-of: passport
+    app.kubernetes.io/component: scanner
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: passport-grpc
+
+  # ── Rolling update strategy ─────────────────────────────────────────
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  template:
+    metadata:
+      labels:
+        app: passport-grpc
+        app.kubernetes.io/part-of: passport
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: passport-grpc
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: passport-grpc
+          image: ghcr.io/brilliantminds-dev/passport-grpc:latest
+          imagePullPolicy: Always
+          ports:
+            - name: grpc
+              containerPort: 50051
+              protocol: TCP
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+
+          env:
+            - name: GRPC_PORT
+              value: "50051"
+            - name: OTEL_SERVICE_NAME
+              value: "passport-grpc"
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "deployment.environment=production"
+
+          envFrom:
+            - secretRef:
+                name: passport-grpc-secrets
+
+          # ── Readiness probe (gRPC health protocol) ────────────────
+          # Pod receives traffic only after the gRPC health check passes.
+          # Requires grpc.health.v1.Health implementation in the scanner.
+          readinessProbe:
+            grpc:
+              port: 50051
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 5
+
+          livenessProbe:
+            grpc:
+              port: 50051
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
+            timeoutSeconds: 5
+
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"       # scanner holds concurrent TLS scan state
+
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+
+      volumes:
+        - name: tmp
+          emptyDir: {}
+
+      terminationGracePeriodSeconds: 30

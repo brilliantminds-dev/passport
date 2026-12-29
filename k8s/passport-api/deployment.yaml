@@ -1,0 +1,132 @@
+# Kubernetes Deployment — Passport Go REST API
+#
+# Rolling deploy: replaces one pod at a time, waits for readiness before
+# continuing. Zero-downtime for the mobile client.
+#
+# Security hardening applied:
+#   - Non-root UID 1000
+#   - Read-only root filesystem
+#   - All Linux capabilities dropped
+#   - No privilege escalation
+#   - Secrets injected as env vars from passport-api-secrets (never in image)
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: passport-api
+  namespace: passport
+  labels:
+    app: passport-api
+    app.kubernetes.io/part-of: passport
+    app.kubernetes.io/component: api
+spec:
+  replicas: 2                     # minimum 2 for HA; HPA manages scale-out
+  selector:
+    matchLabels:
+      app: passport-api
+
+  # ── Rolling update strategy ─────────────────────────────────────────
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0           # never take a pod offline before a new one is ready
+      maxSurge: 1                 # spin up one extra pod during rollout
+
+  template:
+    metadata:
+      labels:
+        app: passport-api
+        app.kubernetes.io/part-of: passport
+    spec:
+      # ── Spread across nodes ───────────────────────────────────────
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: passport-api
+
+      # ── Security context (pod-level) ──────────────────────────────
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: passport-api
+          image: ghcr.io/brilliantminds-dev/passport-api:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+
+          # ── Security context (container-level) ───────────────────
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+
+          # ── Environment (non-secret) ─────────────────────────────
+          env:
+            - name: PORT
+              value: "3000"
+            - name: OTEL_SERVICE_NAME
+              value: "passport-api"
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "deployment.environment=production"
+
+          # ── Secrets injected from Secret object ──────────────────
+          envFrom:
+            - secretRef:
+                name: passport-api-secrets
+
+          # ── Readiness probe ───────────────────────────────────────
+          # Pod receives traffic only when this returns 200.
+          # Keeps bad deployments from routing mobile client traffic.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+            successThreshold: 1
+            timeoutSeconds: 3
+
+          # ── Liveness probe ────────────────────────────────────────
+          # Restarts the container if it becomes unresponsive.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+            timeoutSeconds: 5
+
+          # ── Resource limits ───────────────────────────────────────
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          # ── Writable tmp (read-only root filesystem requires this) ─
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+
+      volumes:
+        - name: tmp
+          emptyDir: {}
+
+      # ── Graceful termination ──────────────────────────────────────
+      terminationGracePeriodSeconds: 30

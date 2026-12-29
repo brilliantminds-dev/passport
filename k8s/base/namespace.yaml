@@ -1,0 +1,9 @@
+# Kubernetes namespace — all Passport workloads run here.
+# Isolates Passport resources from other workloads on the same cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: passport
+  labels:
+    app.kubernetes.io/part-of: passport
+    environment: production

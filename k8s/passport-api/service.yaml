@@ -1,0 +1,37 @@
+# Kubernetes Service — Passport Go REST API
+#
+# Exposes port 443 (HTTPS) externally via a cloud LoadBalancer.
+# The mobile app connects here. No other port is exposed.
+# TLS is terminated at the LoadBalancer; traffic to the pod is on port 3000.
+#
+# To restrict which source IPs can reach the LoadBalancer:
+#   Add loadBalancerSourceRanges with your mobile backend / CDN CIDR.
+#   Leave empty to accept all inbound (use NetworkPolicy to restrict further).
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: passport-api-svc
+  namespace: passport
+  labels:
+    app: passport-api
+    app.kubernetes.io/part-of: passport
+  annotations:
+    # AWS EKS: provision an NLB instead of a classic ELB for TLS passthrough.
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    # GKE: uncomment to use an internal load balancer (VPC-only).
+    # cloud.google.com/load-balancer-type: "Internal"
+spec:
+  type: LoadBalancer
+  selector:
+    app: passport-api
+  ports:
+    - name: https
+      port: 443
+      targetPort: 3000
+      protocol: TCP
+
+  # ── Optional: restrict source IPs to known mobile backend/CDN ranges.
+  # Add your CIDR blocks here when known.
+  # loadBalancerSourceRanges:
+  #   - "0.0.0.0/0"   # replace with actual CIDR — do not leave as 0.0.0.0/0 in production

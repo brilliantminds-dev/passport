@@ -1,0 +1,83 @@
+# NetworkPolicy — Passport C++ gRPC Scanner
+#
+# Two policies:
+#
+#   1. passport-grpc-ingress
+#      Allows inbound on port 50051 ONLY from pods labelled app=passport-api
+#      in the same namespace. Any other source (internet, other namespaces,
+#      other pods) is denied. This is the K8s equivalent of a security
+#      group ingress rule scoped to a single CIDR/security group source.
+#
+#   2. passport-grpc-egress
+#      Allows outbound to:
+#        - SSL Labs API over HTTPS (port 443) — internet egress required
+#          for the scanner's core function
+#        - OTel Collector on port 4317 within the namespace
+#        - Kubernetes DNS on 53
+#      Blocks all other outbound.
+
+# ── Ingress policy ──────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: passport-grpc-ingress
+  namespace: passport
+  labels:
+    app: passport-grpc
+    app.kubernetes.io/part-of: passport
+spec:
+  podSelector:
+    matchLabels:
+      app: passport-grpc
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow inbound on 50051 only from the Go API pods.
+    # No other source can reach the scanner — not the internet,
+    # not other namespaces, not other pods.
+    - from:
+        - podSelector:
+            matchLabels:
+              app: passport-api
+      ports:
+        - port: 50051
+          protocol: TCP
+
+---
+# ── Egress policy ───────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: passport-grpc-egress
+  namespace: passport
+  labels:
+    app: passport-grpc
+    app.kubernetes.io/part-of: passport
+spec:
+  podSelector:
+    matchLabels:
+      app: passport-grpc
+  policyTypes:
+    - Egress
+  egress:
+    # DNS — required for all outbound resolution.
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+
+    # SSL Labs API over HTTPS — the scanner's upstream.
+    # Restrict to api.ssllabs.com CIDR if known and stable.
+    - ports:
+        - port: 443
+          protocol: TCP
+
+    # OTel Collector — OTLP gRPC telemetry.
+    - to:
+        - podSelector:
+            matchLabels:
+              app: otel-collector
+      ports:
+        - port: 4317
+          protocol: TCP
