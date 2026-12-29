@@ -1,0 +1,80 @@
+# Pre-commit hook configuration — passport-grpc (C++)
+#
+# Run from this directory:  pre-commit run --all-files
+# Or use the root config which covers all components.
+#
+# Requires: clang-format, clang-tidy, cppcheck (brew install llvm cppcheck)
+# Requires: compile_commands.json at services/passport-grpc/build/
+#           (run: task grpc:configure before first use)
+
+default_stages: [pre-commit]
+fail_fast: false
+
+repos:
+
+  # ── Universal guardrails ────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: detect-private-key
+        name: Block private key commits
+      - id: no-commit-to-branch
+        args: [--branch, main]
+      - id: check-added-large-files
+        args: [--maxkb=500]
+
+  # ── Secret scanning ─────────────────────────────────────────────────
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.27.2
+    hooks:
+      - id: gitleaks
+        name: Scan for secrets (gitleaks)
+
+  # ── C++ formatting ──────────────────────────────────────────────────
+  - repo: https://github.com/pocc/pre-commit-clang-tools
+    rev: v1.3.5
+    hooks:
+      - id: clang-format
+        name: clang-format — enforce C++ style
+        # Style is read from .clang-format in the repo root or this directory.
+        # Add a .clang-format file to pin the style (Google, LLVM, Mozilla, etc).
+        args: [--style=file, --fallback-style=Google, -i]
+        types_or: [c++, c]
+
+  # ── C++ lint ────────────────────────────────────────────────────────
+      - id: clang-tidy
+        name: clang-tidy — C++ lint and static analysis
+        # Requires compile_commands.json — run: task grpc:configure first.
+        # Catches: unused variables, unused parameters, implicit conversions,
+        #          modernize suggestions, readability issues, bugprone patterns,
+        #          performance issues, clang-analyzer checks.
+        args:
+          - -warnings-as-errors=*
+          - -p=build
+          - --checks=bugprone-*,cert-*,clang-analyzer-*,cppcoreguidelines-*,modernize-*,performance-*,portability-*,readability-*,-modernize-use-trailing-return-type
+        types_or: [c++, c]
+
+  # ── C++ SAST ────────────────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: cppcheck
+        name: cppcheck — C++ security and correctness analysis
+        language: system
+        entry: cppcheck
+        # Catches: buffer overflows, null pointer dereference, use-after-free,
+        #          integer overflow, uninitialized variables, dead code,
+        #          unused functions, style violations.
+        args:
+          - --enable=warning,style,performance,portability,unusedFunction
+          - --error-exitcode=1
+          - --suppress=missingIncludeSystem
+          - --suppress=unmatchedSuppression
+          - --inline-suppr
+          - --template=gcc
+          - --std=c++17
+        files: ^services/passport-grpc/
+        types_or: [c++, c]
+        pass_filenames: true

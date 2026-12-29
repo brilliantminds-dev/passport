@@ -222,3 +222,199 @@ tasks:
     desc: Stop and remove all local Passport environment containers
     cmds:
       - docker compose -f testing/local-env/compose.yaml down
+
+  # ── Kubernetes local environment ─────────────────────────────────────
+
+  kube:prereqs:
+    desc: Install kubectl, minikube and pre-commit via Homebrew if missing
+    platforms: [darwin]
+    cmds:
+      - |
+        if ! command -v brew &>/dev/null; then
+          echo "ERROR: Homebrew is required. Install from https://brew.sh first." && exit 1
+        fi
+      - |
+        if ! command -v kubectl &>/dev/null; then
+          echo "→ Installing kubectl..."
+          brew install kubectl
+        else
+          echo "✓ kubectl $(kubectl version --client --short 2>/dev/null || kubectl version --client 2>/dev/null | head -1)"
+        fi
+      - |
+        if ! command -v minikube &>/dev/null; then
+          echo "→ Installing minikube..."
+          brew install minikube
+        else
+          echo "✓ minikube $(minikube version --short)"
+        fi
+      - |
+        if ! command -v pre-commit &>/dev/null; then
+          echo "→ Installing pre-commit..."
+          brew install pre-commit
+        else
+          echo "✓ pre-commit $(pre-commit --version)"
+        fi
+    silent: false
+
+  kube:cluster:start:
+    desc: Start minikube cluster (skips if already running)
+    cmds:
+      - |
+        status=$(minikube status --format='{{.Host}}' 2>/dev/null || echo "Nonexistent")
+        if [ "$status" = "Running" ]; then
+          echo "✓ minikube already running"
+        else
+          echo "→ Starting minikube..."
+          minikube start \
+            --driver=docker \
+            --cpus=4 \
+            --memory=4096 \
+            --disk-size=20g \
+            --kubernetes-version=stable \
+            --addons=metrics-server,ingress
+        fi
+      - kubectl config use-context minikube
+      - echo "✓ kubectl context → minikube"
+
+  kube:cluster:stop:
+    desc: Stop minikube cluster (preserves state)
+    cmds:
+      - minikube stop
+
+  kube:cluster:delete:
+    desc: Delete minikube cluster and all local K8s state
+    prompt: This deletes the minikube cluster and all deployed resources. Continue?
+    cmds:
+      - minikube delete
+
+  kube:images:build:
+    desc: Build service images directly into minikube's Docker daemon (no registry needed)
+    cmds:
+      - |
+        echo "→ Pointing Docker CLI at minikube daemon..."
+        eval $(minikube docker-env)
+      - |
+        echo "→ Building passport-api image..."
+        docker build \
+          -f testing/local-env/passport-api/Dockerfile \
+          -t ghcr.io/brilliantminds-dev/passport-api:local \
+          .
+      - |
+        echo "→ Building passport-grpc image..."
+        docker build \
+          -f testing/local-env/passport-grpc/Dockerfile \
+          -t ghcr.io/brilliantminds-dev/passport-grpc:local \
+          .
+      - echo "✓ Images built into minikube daemon"
+    preconditions:
+      - sh: command -v minikube
+        msg: "Run: task kube:prereqs"
+
+  kube:secrets:apply:
+    desc: Apply K8s Secret templates (edit secret.yaml placeholders first)
+    cmds:
+      - |
+        echo "⚠  Applying secrets — confirm the placeholders in k8s/*/secret.yaml"
+        echo "   are replaced with real base64-encoded values before continuing."
+        echo "   Encode a value: echo -n 'value' | base64"
+      - kubectl apply -f k8s/base/namespace.yaml
+      - kubectl apply -f k8s/passport-api/secret.yaml  -n passport
+      - kubectl apply -f k8s/passport-grpc/secret.yaml -n passport
+      - echo "✓ Secrets applied"
+
+  kube:local:apply:
+    desc: Apply all K8s manifests to the local minikube cluster
+    deps: [kube:cluster:start]
+    cmds:
+      # Namespace first
+      - kubectl apply -f k8s/base/namespace.yaml
+      # Network policies before workloads
+      - kubectl apply -f k8s/passport-api/network-policy.yaml  -n passport
+      - kubectl apply -f k8s/passport-grpc/network-policy.yaml -n passport
+      # Services (ClusterIP for grpc must exist before API pods start)
+      - kubectl apply -f k8s/passport-grpc/service.yaml -n passport
+      - kubectl apply -f k8s/passport-api/service.yaml  -n passport
+      # Deployments
+      - kubectl apply -f k8s/passport-grpc/deployment.yaml -n passport
+      - kubectl apply -f k8s/passport-api/deployment.yaml  -n passport
+      # HPAs last (Deployment must exist first)
+      - kubectl apply -f k8s/passport-grpc/hpa.yaml -n passport
+      - kubectl apply -f k8s/passport-api/hpa.yaml  -n passport
+      - echo ""
+      - echo "✓ Manifests applied. Waiting for rollout..."
+      - kubectl rollout status deployment/passport-grpc -n passport --timeout=120s
+      - kubectl rollout status deployment/passport-api  -n passport --timeout=120s
+
+  kube:local:start:
+    desc: Full local K8s environment — prereqs, cluster, images, secrets, manifests
+    cmds:
+      - task: kube:prereqs
+      - task: kube:cluster:start
+      - task: kube:images:build
+      - task: kube:secrets:apply
+      - task: kube:local:apply
+      - |
+        API_URL=$(minikube service passport-api-svc -n passport --url 2>/dev/null || echo "pending — run: minikube tunnel")
+        echo ""
+        echo "  Passport K8s local environment is up (minikube):"
+        echo ""
+        echo "    API service:  $API_URL"
+        echo "    gRPC service: passport-grpc-svc.passport.svc.cluster.local:50051 (internal only)"
+        echo ""
+        echo "  Useful commands:"
+        echo "    minikube tunnel                                  expose LoadBalancer to localhost"
+        echo "    kubectl get pods -n passport                     watch pod status"
+        echo "    kubectl logs -f deploy/passport-api -n passport  tail API logs"
+        echo "    kubectl logs -f deploy/passport-grpc -n passport tail scanner logs"
+        echo "    task kube:local:stop                             tear down"
+        echo ""
+
+  kube:local:stop:
+    desc: Delete all Passport K8s resources from minikube (keeps cluster running)
+    cmds:
+      - kubectl delete namespace passport --ignore-not-found
+      - echo "✓ passport namespace deleted"
+
+  kube:status:
+    desc: Show pod, service and HPA status in the passport namespace
+    cmds:
+      - kubectl get pods,svc,hpa -n passport -o wide
+
+  kube:logs:api:
+    desc: Tail Go API pod logs
+    cmds:
+      - kubectl logs -f deploy/passport-api -n passport
+
+  kube:logs:grpc:
+    desc: Tail C++ scanner pod logs
+    cmds:
+      - kubectl logs -f deploy/passport-grpc -n passport
+
+  # ── Pre-commit ───────────────────────────────────────────────────────
+
+  precommit:install:
+    desc: Install pre-commit hooks into the local git repo (run once after clone)
+    cmds:
+      - |
+        if ! command -v pre-commit &>/dev/null; then
+          echo "→ Installing pre-commit via brew..."
+          brew install pre-commit
+        fi
+      - pre-commit install
+      - pre-commit install --hook-type commit-msg
+      - echo "✓ pre-commit hooks installed"
+
+  precommit:run:
+    desc: Run all pre-commit hooks against every file (full repo scan)
+    cmds:
+      - pre-commit run --all-files
+
+  precommit:run:api:
+    desc: Run Go API pre-commit hooks only
+    cmds:
+      - pre-commit run --config services/passport-api/.pre-commit-config.yaml --all-files
+
+  precommit:run:grpc:
+    desc: Run C++ gRPC pre-commit hooks only
+    cmds:
+      - pre-commit run --config services/passport-grpc/.pre-commit-config.yaml --all-files

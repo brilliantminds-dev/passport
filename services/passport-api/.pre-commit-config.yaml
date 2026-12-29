@@ -1,0 +1,77 @@
+# Pre-commit hook configuration — passport-api (Go)
+#
+# Run from this directory:  pre-commit run --all-files
+# Or use the root config which covers all components.
+#
+# This file is a component-scoped subset for contributors working
+# only in services/passport-api/. It enforces the same guardrails
+# as the root config but scoped to Go files only.
+
+default_stages: [pre-commit]
+fail_fast: false
+
+repos:
+
+  # ── Universal guardrails ────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: detect-private-key
+        name: Block private key commits
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  # ── Secret scanning ─────────────────────────────────────────────────
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.27.2
+    hooks:
+      - id: gitleaks
+        name: Scan for secrets (gitleaks)
+
+  # ── Go formatting ───────────────────────────────────────────────────
+  - repo: https://github.com/dnephin/pre-commit-golang
+    rev: v0.5.1
+    hooks:
+      - id: go-fmt
+        name: gofmt — format Go source
+        # Fails if any file is not already formatted.
+
+      - id: go-imports
+        name: goimports — remove unused imports and format
+        args: [-w]
+        # Rewrites files in place; commit will re-stage the fix.
+
+      - id: go-vet
+        name: go vet — detect suspicious constructs
+
+      - id: go-unit-tests
+        name: go test — run unit tests before commit
+
+  # ── Go SAST ─────────────────────────────────────────────────────────
+  # gosec: OWASP-aligned security scanner for Go.
+  # Catches: SQL injection, hardcoded credentials, weak crypto,
+  #          unhandled errors, insecure file permissions, SSRF risks.
+  - repo: https://github.com/securego/gosec
+    rev: v2.22.4
+    hooks:
+      - id: gosec
+        name: gosec — Go security scanner (OWASP)
+        args:
+          - -severity=medium
+          - -confidence=medium
+          - -exclude-dir=vendor
+          - ./...
+
+  # ── Go static analysis ──────────────────────────────────────────────
+  - repo: https://github.com/tekwizely/pre-commit-golang
+    rev: v1.0.0-rc.1
+    hooks:
+      - id: go-staticcheck-repo-mod
+        name: staticcheck — advanced Go linter
+        # Catches: unused code, deprecated API use, incorrect format strings,
+        #          unreachable code, style issues.
