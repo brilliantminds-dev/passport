@@ -35,6 +35,9 @@ go.work.sum
  .idea
  .vscode/
 
+# Kiro MCP config (contains secrets)
+.kiro/settings/mcp.json
+
 # Passport monorepo local build and test outputs
 /services/passport-grpc/build/
 /services/passport-grpc/cmake-build-*/
