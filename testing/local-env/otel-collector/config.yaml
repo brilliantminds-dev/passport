@@ -1,0 +1,69 @@
+# OpenTelemetry Collector configuration for local Passport development.
+# Receives OTLP from the Go API and C++ gRPC scanner, then fans out to
+# both the otel-desktop-viewer (traces) and Prometheus (metrics).
+# This file is for local dev only; never use it in production.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317   # Go API and C++ scanner send here
+      http:
+        endpoint: 0.0.0.0:4318   # HTTP/JSON fallback
+
+processors:
+  # Drop spans/metrics that arrive with no service.name set.
+  filter/require_service:
+    error_mode: ignore
+    traces:
+      span:
+        - attributes["service.name"] == nil
+    metrics:
+      metric:
+        - resource.attributes["service.name"] == nil
+
+  # Add a local-env marker to every signal so dashboards can filter.
+  attributes/env_tag:
+    actions:
+      - key: deployment.environment
+        value: local
+        action: insert
+
+  # Batch before exporting to avoid per-span overhead.
+  batch:
+    send_batch_size: 512
+    timeout: 1s
+
+exporters:
+  # Forward traces and metrics to otel-desktop-viewer.
+  otlp/desktop:
+    endpoint: otel-desktop-viewer:4317
+    tls:
+      insecure: true
+
+  # Expose a /metrics endpoint for Prometheus scraping (port 8889).
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: passport
+
+  # Print every signal to stdout so `docker compose logs collector`
+  # gives a quick sanity check without opening the desktop app.
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers:  [otlp]
+      processors: [filter/require_service, attributes/env_tag, batch]
+      exporters:  [otlp/desktop, debug]
+
+    metrics:
+      receivers:  [otlp]
+      processors: [filter/require_service, attributes/env_tag, batch]
+      exporters:  [otlp/desktop, prometheus, debug]
+
+    logs:
+      receivers:  [otlp]
+      processors: [attributes/env_tag, batch]
+      exporters:  [debug]

@@ -38,6 +38,9 @@ go.work.sum
 # Kiro MCP config (contains secrets)
 .kiro/settings/mcp.json
 
+# Docker build cache
+testing/local-env/otel-collector/.docker-cache/
+
 # Passport monorepo local build and test outputs
 /services/passport-grpc/build/
 /services/passport-grpc/cmake-build-*/

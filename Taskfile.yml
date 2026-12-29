@@ -173,3 +173,52 @@ tasks:
       - task: mobile:lint
       - task: mobile:test
       - task: mobile:analysis
+
+  # ── Local environment ────────────────────────────────────────────────
+
+  mock:api:
+    desc: Start the REST API mock server (MockServer, port 1080)
+    cmds:
+      - docker compose -f testing/local-env/compose.yaml up -d passport-api-mockserver
+      - docker compose -f testing/local-env/compose.yaml logs -f passport-api-mockserver
+
+  mock:grpc:
+    desc: Start the gRPC scanner mock server (gripmock, ports 4770/4771)
+    cmds:
+      - docker compose -f testing/local-env/compose.yaml up -d passport-grpc-mockserver
+      - docker compose -f testing/local-env/compose.yaml logs -f passport-grpc-mockserver
+
+  otel:collector:
+    desc: Build and start the OTel Collector (OTLP 4318/4319, Prometheus 8889)
+    cmds:
+      - docker compose -f testing/local-env/compose.yaml up -d --build collector
+      - docker compose -f testing/local-env/compose.yaml logs -f collector
+
+  otel:viewer:
+    desc: Start the OTel desktop viewer UI at http://localhost:8000
+    cmds:
+      - docker compose -f testing/local-env/compose.yaml up -d otel-desktop-viewer
+      - docker compose -f testing/local-env/compose.yaml logs -f otel-desktop-viewer
+
+  local:start:
+    desc: Start the full local Passport environment (mocks + collector + viewer)
+    cmds:
+      - docker compose -f testing/local-env/compose.yaml up -d --build
+        passport-api-mockserver
+        passport-grpc-mockserver
+        otel-desktop-viewer
+        collector
+      - echo ""
+      - echo "  Passport local environment is up:"
+      - echo "    REST mock       http://127.0.0.1:1080"
+      - echo "    gRPC mock       127.0.0.1:4770  (admin http://127.0.0.1:4771)"
+      - echo "    OTel viewer     http://127.0.0.1:8000"
+      - echo "    OTel gRPC in    127.0.0.1:4319"
+      - echo "    OTel HTTP in    http://127.0.0.1:4318"
+      - echo "    Prometheus      http://127.0.0.1:8889/metrics"
+      - echo ""
+
+  local:stop:
+    desc: Stop and remove all local Passport environment containers
+    cmds:
+      - docker compose -f testing/local-env/compose.yaml down
