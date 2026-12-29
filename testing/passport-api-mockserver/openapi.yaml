@@ -1,0 +1,698 @@
+# Proposed learning contract; do not treat as the verified Passport Go API.
+openapi: 3.0.3
+info:
+  title: Passport Mobile API — proposed mock contract
+  version: 0.2.0
+  description: Read-only local simulation using a selected SSL Labs v4-style Host, Endpoint and Cert response
+    subset. All examples are fictitious; this is not the verified existing Passport Go HTTP contract, not a
+    live scanner and not the upstream SSL Labs API. Only the configured local MockServer is used in phase 1.
+    Align with the Go implementation before integration. Includes illustrative supported cipher suites grouped
+    by endpoint and protocol; not a negotiated handshake or computed grading result.
+servers:
+- url: http://127.0.0.1:1080
+  description: Local development / iOS simulator / host
+- url: http://10.0.2.2:1080
+  description: 'Android Studio emulator: host loopback alias'
+tags:
+- name: Assessments
+  description: Read previously available or simulated assessment reports
+paths:
+  /api/v1/assessments:
+    get:
+      tags:
+      - Assessments
+      summary: Retrieve a TLS assessment for a hostname
+      operationId: getAssessment
+      description: Read a report for an authorized hostname on port 443. Mock mode accepts only the documented
+        fixture hostnames and does not perform DNS resolution or an actual TLS scan. IN_PROGRESS and ERROR
+        are logical assessment states within an HTTP 200 response. Do not interpret READY as a security guarantee.
+        Future live operation initiation and authorization require a separately agreed contract.
+      parameters:
+      - name: host
+        in: query
+        required: true
+        description: Normalized DNS hostname only, with no scheme, path, port, query, IP literal or credentials.
+          Client-side format checking is not a substitute for backend authorization and SSRF protections. Mock
+          examples use reserved .test names.
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 253
+          pattern: ^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$
+        example: healthy.passport.test
+      security: []
+      responses:
+        '200':
+          description: A simulated assessment object (status may be READY, DNS, IN_PROGRESS or ERROR). Fields
+            can be absent in non-ready responses.
+          headers:
+            X-Passport-Mode: &id001
+              description: Present on the mock; do not treat the result as live.
+              schema:
+                type: string
+                enum:
+                - mock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostAssessment'
+              examples:
+                healthy:
+                  summary: Healthy synthetic fixture
+                  value:
+                    host: healthy.passport.test
+                    port: 443
+                    protocol: http
+                    isPublic: false
+                    status: READY
+                    statusMessage: Assessment complete (synthetic demo)
+                    startTime: 1797681570000
+                    testTime: 1797681600000
+                    endpoints:
+                    - ipAddress: 192.0.2.10
+                      statusMessage: Ready
+                      grade: A
+                      hasWarnings: false
+                      details:
+                        protocols:
+                        - id: 771
+                          name: TLS
+                          version: '1.2'
+                        - id: 772
+                          name: TLS
+                          version: '1.3'
+                        suites:
+                        - protocol: 771
+                          list:
+                          - id: 49199
+                            name: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          - id: 49200
+                            name: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+                            cipherStrength: 256
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          preference: true
+                        - protocol: 772
+                          list:
+                          - id: 4865
+                            name: TLS_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                          - id: 4866
+                            name: TLS_AES_256_GCM_SHA384
+                            cipherStrength: 256
+                          - id: 4867
+                            name: TLS_CHACHA20_POLY1305_SHA256
+                            cipherStrength: 256
+                          preference: null
+                    certs:
+                    - id: fixture-healthy
+                      subject: CN=healthy.passport.test
+                      commonNames:
+                      - healthy.passport.test
+                      altNames:
+                      - healthy.passport.test
+                      issuerSubject: CN=Passport Demo CA (not a real issuer)
+                      notBefore: 1790812800000
+                      notAfter: 1813363200000
+                expiring:
+                  summary: Expiring synthetic fixture
+                  value:
+                    host: expiring.passport.test
+                    port: 443
+                    protocol: http
+                    isPublic: false
+                    status: READY
+                    statusMessage: Assessment complete (synthetic demo)
+                    startTime: 1797681570000
+                    testTime: 1797681600000
+                    endpoints:
+                    - ipAddress: 192.0.2.11
+                      statusMessage: Ready
+                      grade: A
+                      hasWarnings: false
+                      details:
+                        protocols:
+                        - id: 771
+                          name: TLS
+                          version: '1.2'
+                        - id: 772
+                          name: TLS
+                          version: '1.3'
+                        suites:
+                        - protocol: 771
+                          list:
+                          - id: 49199
+                            name: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          - id: 49200
+                            name: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+                            cipherStrength: 256
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          preference: true
+                        - protocol: 772
+                          list:
+                          - id: 4865
+                            name: TLS_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                          - id: 4866
+                            name: TLS_AES_256_GCM_SHA384
+                            cipherStrength: 256
+                          - id: 4867
+                            name: TLS_CHACHA20_POLY1305_SHA256
+                            cipherStrength: 256
+                          preference: null
+                    certs:
+                    - id: fixture-expiring
+                      subject: CN=expiring.passport.test
+                      commonNames:
+                      - expiring.passport.test
+                      altNames:
+                      - expiring.passport.test
+                      issuerSubject: CN=Passport Demo CA (not a real issuer)
+                      notBefore: 1790812800000
+                      notAfter: 1798848000000
+                expired:
+                  summary: Expired synthetic fixture
+                  value:
+                    host: expired.passport.test
+                    port: 443
+                    protocol: http
+                    isPublic: false
+                    status: READY
+                    statusMessage: Assessment complete (synthetic demo)
+                    startTime: 1797681570000
+                    testTime: 1797681600000
+                    endpoints:
+                    - ipAddress: 192.0.2.12
+                      statusMessage: Ready
+                      grade: T
+                      hasWarnings: true
+                      details:
+                        protocols:
+                        - id: 771
+                          name: TLS
+                          version: '1.2'
+                        suites:
+                        - protocol: 771
+                          list:
+                          - id: 49199
+                            name: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          - id: 49200
+                            name: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+                            cipherStrength: 256
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          preference: true
+                    certs:
+                    - id: fixture-expired
+                      subject: CN=expired.passport.test
+                      commonNames:
+                      - expired.passport.test
+                      altNames:
+                      - expired.passport.test
+                      issuerSubject: CN=Passport Demo CA (not a real issuer)
+                      notBefore: 1790812800000
+                      notAfter: 1795046400000
+                multiple:
+                  summary: Multiple synthetic fixture
+                  value:
+                    host: multiple.passport.test
+                    port: 443
+                    protocol: http
+                    isPublic: false
+                    status: READY
+                    statusMessage: Assessment complete (synthetic demo)
+                    startTime: 1797681570000
+                    testTime: 1797681600000
+                    endpoints:
+                    - ipAddress: 192.0.2.20
+                      statusMessage: Ready
+                      grade: A
+                      hasWarnings: false
+                      details:
+                        protocols:
+                        - id: 771
+                          name: TLS
+                          version: '1.2'
+                        - id: 772
+                          name: TLS
+                          version: '1.3'
+                        suites:
+                        - protocol: 771
+                          list:
+                          - id: 49199
+                            name: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          - id: 49200
+                            name: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+                            cipherStrength: 256
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          preference: true
+                        - protocol: 772
+                          list:
+                          - id: 4865
+                            name: TLS_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                          - id: 4866
+                            name: TLS_AES_256_GCM_SHA384
+                            cipherStrength: 256
+                          - id: 4867
+                            name: TLS_CHACHA20_POLY1305_SHA256
+                            cipherStrength: 256
+                          preference: null
+                    - ipAddress: 192.0.2.21
+                      statusMessage: Ready
+                      grade: B
+                      hasWarnings: true
+                      details:
+                        protocols:
+                        - id: 771
+                          name: TLS
+                          version: '1.2'
+                        suites:
+                        - protocol: 771
+                          list:
+                          - id: 49199
+                            name: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          - id: 49200
+                            name: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+                            cipherStrength: 256
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          - id: 47
+                            name: TLS_RSA_WITH_AES_128_CBC_SHA
+                            cipherStrength: 128
+                            kxType: RSA
+                            q: 1
+                          preference: true
+                    certs: []
+                pending:
+                  summary: Pending synthetic fixture
+                  value:
+                    host: pending.passport.test
+                    port: 443
+                    protocol: http
+                    status: IN_PROGRESS
+                    statusMessage: Synthetic assessment in progress
+                    startTime: 1797681600000
+                    endpoints:
+                    - ipAddress: 192.0.2.13
+                      statusMessage: In progress
+                error:
+                  summary: Error synthetic fixture
+                  value:
+                    host: error.passport.test
+                    port: 443
+                    status: ERROR
+                    statusMessage: Synthetic assessment could not be completed
+                    startTime: 1797681600000
+                legacy:
+                  summary: Legacy synthetic fixture
+                  value:
+                    host: legacy.passport.test
+                    port: 443
+                    protocol: http
+                    isPublic: false
+                    status: READY
+                    statusMessage: Assessment complete (synthetic legacy cipher demo)
+                    startTime: 1797681570000
+                    testTime: 1797681600000
+                    endpoints:
+                    - ipAddress: 192.0.2.22
+                      statusMessage: Ready
+                      grade: F
+                      hasWarnings: true
+                      details:
+                        protocols:
+                        - id: 769
+                          name: TLS
+                          version: '1.0'
+                          q: 0
+                        - id: 771
+                          name: TLS
+                          version: '1.2'
+                        suites:
+                        - protocol: 769
+                          list:
+                          - id: 5
+                            name: TLS_RSA_WITH_RC4_128_SHA
+                            cipherStrength: 128
+                            kxType: RSA
+                            q: 0
+                          - id: 47
+                            name: TLS_RSA_WITH_AES_128_CBC_SHA
+                            cipherStrength: 128
+                            kxType: RSA
+                            q: 1
+                          preference: true
+                        - protocol: 771
+                          list:
+                          - id: 49199
+                            name: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+                            cipherStrength: 128
+                            kxType: ECDH
+                            kxStrength: 3072
+                            namedGroupBits: 256
+                            namedGroupId: 23
+                            namedGroupName: secp256r1
+                          - id: 47
+                            name: TLS_RSA_WITH_AES_128_CBC_SHA
+                            cipherStrength: 128
+                            kxType: RSA
+                            q: 1
+                          preference: true
+                    certs:
+                    - id: fixture-legacy
+                      subject: CN=legacy.passport.test
+                      commonNames:
+                      - legacy.passport.test
+                      altNames:
+                      - legacy.passport.test
+                      issuerSubject: CN=Passport Demo CA (not a real issuer)
+                      notBefore: 1790812800000
+                      notAfter: 1813363200000
+        '400':
+          description: Invalid request
+          headers:
+            X-Passport-Mode: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                bad-request:
+                  summary: Bad Request synthetic fixture
+                  value:
+                    errors:
+                    - message: Synthetic invalid request
+        '404':
+          description: Report not found
+          headers:
+            X-Passport-Mode: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unknown:
+                  summary: Unknown synthetic fixture
+                  value:
+                    errors:
+                    - message: Synthetic report not found
+        '429':
+          description: Rate limited
+          headers:
+            X-Passport-Mode: *id001
+            Retry-After:
+              description: Seconds to wait before another attempt in this demo.
+              schema:
+                type: integer
+                minimum: 0
+              example: 30
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                limited:
+                  summary: Limited synthetic fixture
+                  value:
+                    errors:
+                    - message: 'Synthetic rate limit: retry later'
+        '503':
+          description: Service unavailable
+          headers:
+            X-Passport-Mode: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unavailable:
+                  summary: Unavailable synthetic fixture
+                  value:
+                    errors:
+                    - message: Synthetic service unavailable
+components:
+  schemas:
+    HostAssessment:
+      type: object
+      required:
+      - host
+      - port
+      - status
+      properties:
+        host:
+          type: string
+          description: Normalized hostname.
+        port:
+          type: integer
+          enum:
+          - 443
+        protocol:
+          type: string
+        isPublic:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - DNS
+          - IN_PROGRESS
+          - READY
+          - ERROR
+        statusMessage:
+          type: string
+        startTime:
+          type: integer
+          format: int64
+          description: UTC epoch milliseconds in this Passport mock contract.
+        testTime:
+          type: integer
+          format: int64
+          description: UTC epoch milliseconds in this Passport mock contract.
+        endpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/Endpoint'
+        certs:
+          type: array
+          description: Reported certificates at host level. This subset does not associate them with individual
+            endpoints. No entries means certificate information is unavailable, not necessarily healthy.
+          items:
+            $ref: '#/components/schemas/Certificate'
+    Endpoint:
+      type: object
+      required:
+      - ipAddress
+      properties:
+        ipAddress:
+          type: string
+          description: Reported endpoint IP address. Demo IPs are documentation addresses.
+        serverName:
+          type: string
+        statusMessage:
+          type: string
+        grade:
+          type: string
+          nullable: true
+          enum:
+          - A+
+          - A
+          - A-
+          - B
+          - C
+          - D
+          - E
+          - F
+          - T
+          - M
+          - null
+          description: Optional reported grade; absent/null until available. A single endpoint grade is not
+            a site-wide assurance.
+        hasWarnings:
+          type: boolean
+        details:
+          $ref: '#/components/schemas/EndpointDetails'
+    EndpointDetails:
+      type: object
+      properties:
+        protocols:
+          type: array
+          items:
+            $ref: '#/components/schemas/TlsProtocol'
+        suites:
+          type: array
+          description: Supported cipher suites reported for this endpoint, grouped by TLS protocol ID. Missing/empty
+            results mean unavailable, not secure.
+          items:
+            $ref: '#/components/schemas/ProtocolSuites'
+    TlsProtocol:
+      type: object
+      required:
+      - name
+      - version
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        version:
+          type: string
+          description: Version is a string, e.g. 1.3.
+        q:
+          type: integer
+          nullable: true
+          enum:
+          - 0
+          - null
+          description: Optional reported insecure protocol flag (0). Null/omitted is not an overall security
+            assurance.
+    Certificate:
+      type: object
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        commonNames:
+          type: array
+          items:
+            type: string
+        altNames:
+          type: array
+          items:
+            type: string
+        issuerSubject:
+          type: string
+        notBefore:
+          type: integer
+          format: int64
+          description: UTC epoch milliseconds in this Passport mock contract.
+        notAfter:
+          type: integer
+          format: int64
+          description: UTC epoch milliseconds in this Passport mock contract.
+    ErrorResponse:
+      type: object
+      required:
+      - errors
+      properties:
+        errors:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - message
+            properties:
+              message:
+                type: string
+    ProtocolSuites:
+      type: object
+      required:
+      - protocol
+      - list
+      properties:
+        protocol:
+          type: integer
+          description: Protocol numerical ID matching EndpointDetails.protocols[].id, e.g. 771 for TLS 1.2,
+            772 for TLS 1.3.
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/CipherSuite'
+        preference:
+          type: boolean
+          nullable: true
+          description: Reported server cipher selection preference; null/absent if undetermined.
+        chaCha20Preference:
+          type: boolean
+          nullable: true
+          description: Reported ChaCha20 preference; null/absent if undetermined.
+    CipherSuite:
+      type: object
+      required:
+      - id
+      - name
+      - cipherStrength
+      properties:
+        id:
+          type: integer
+          minimum: 0
+          maximum: 65535
+          description: IANA/RFC cipher suite identifier as a decimal integer.
+        name:
+          type: string
+          description: IANA cipher suite name.
+        cipherStrength:
+          type: integer
+          minimum: 0
+          description: Reported symmetric cipher strength in bits; not a security verdict.
+        kxType:
+          type: string
+          description: Reported key-exchange type when applicable; do not infer it from TLS 1.3 suite names.
+        kxStrength:
+          type: integer
+          minimum: 0
+          description: Reported key-exchange strength in RSA-equivalent bits, if available.
+        namedGroupBits:
+          type: integer
+          minimum: 0
+        namedGroupId:
+          type: integer
+        namedGroupName:
+          type: string
+        q:
+          type: integer
+          nullable: true
+          enum:
+          - 0
+          - 1
+          - null
+          description: 'Optional reported SSL Labs-style quality flag: 0 = insecure, 1 = weak. Missing/null
+            = no reported flag (not a safety guarantee). Mock flags are illustrative.'

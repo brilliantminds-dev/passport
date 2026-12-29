@@ -1,0 +1,79 @@
+{
+  "service": "ScannerService",
+  "method": "Scan",
+  "input": {
+    "equals": {
+      "host": "healthy.passport.test"
+    }
+  },
+  "output": {
+    "data": {
+      "status": "ASSESSMENT_STATUS_READY",
+      "status_message": "",
+      "start_time_ms": 1797681570000,
+      "test_time_ms": 1797681600000,
+      "endpoints": [
+        {
+          "ip_address": "192.0.2.10",
+          "status_message": "Ready",
+          "grade": "A",
+          "has_warnings": false,
+          "details": {
+            "protocols": [
+              { "id": 771, "name": "TLS", "version": "1.2" },
+              { "id": 772, "name": "TLS", "version": "1.3" }
+            ],
+            "suites": [
+              {
+                "protocol_id": 771,
+                "preference": true,
+                "list": [
+                  {
+                    "id": 49199,
+                    "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+                    "cipher_strength": 128,
+                    "kx_type": "ECDH",
+                    "kx_strength": 3072,
+                    "named_group_bits": 256,
+                    "named_group_id": 23,
+                    "named_group_name": "secp256r1"
+                  },
+                  {
+                    "id": 49200,
+                    "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+                    "cipher_strength": 256,
+                    "kx_type": "ECDH",
+                    "kx_strength": 3072,
+                    "named_group_bits": 256,
+                    "named_group_id": 23,
+                    "named_group_name": "secp256r1"
+                  }
+                ]
+              },
+              {
+                "protocol_id": 772,
+                "list": [
+                  { "id": 4865, "name": "TLS_AES_128_GCM_SHA256",          "cipher_strength": 128 },
+                  { "id": 4866, "name": "TLS_AES_256_GCM_SHA384",          "cipher_strength": 256 },
+                  { "id": 4867, "name": "TLS_CHACHA20_POLY1305_SHA256",    "cipher_strength": 256 }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "certs": [
+        {
+          "id": "fixture-healthy",
+          "subject": "CN=healthy.passport.test",
+          "common_names": ["healthy.passport.test"],
+          "alt_names": ["healthy.passport.test"],
+          "issuer_subject": "CN=Passport Demo CA (not a real issuer)",
+          "not_before_ms": 1790812800000,
+          "not_after_ms": 1813363200000,
+          "cert_type": "CERTIFICATE_TYPE_LEAF"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "service": "ScannerService",
+  "method": "Scan",
+  "input": {
+    "equals": {
+      "host": "unknown.passport.test"
+    }
+  },
+  "output": {
+    "error": "not found",
+    "code": 5
+  }
+}

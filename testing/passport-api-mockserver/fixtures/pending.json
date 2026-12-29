@@ -1,0 +1,14 @@
+{
+  "host": "pending.passport.test",
+  "port": 443,
+  "protocol": "http",
+  "status": "IN_PROGRESS",
+  "statusMessage": "Synthetic assessment in progress",
+  "startTime": 1797681600000,
+  "endpoints": [
+    {
+      "ipAddress": "192.0.2.13",
+      "statusMessage": "In progress"
+    }
+  ]
+}

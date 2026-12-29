@@ -1,0 +1,249 @@
+// Proposed contract between the Go Passport API and the C++ gRPC scanner.
+// This file is the authoritative schema for local contract testing.
+// Do not use generated stubs from this file in production until the C++
+// scanner learning story is implemented and the schema is ratified.
+// Reserve removed field numbers and names before tagging a stable release.
+//
+// Copyright © 2026 Brilliant Mind Software. All rights reserved.
+
+syntax = "proto3";
+
+package passport.scanner.v1;
+
+option go_package = "github.com/brilliantminds-dev/passport/gen/go/passport/scanner/v1;scannerv1";
+option java_multiple_files = true;
+option java_package = "dev.brilliantminds.passport.scanner.v1";
+
+// ─────────────────────────────────────────────
+// Service
+// ─────────────────────────────────────────────
+
+// ScannerService is the private gRPC boundary between the Go API and the
+// C++ scanner. The Go API calls Scan; the C++ scanner owns all SSL Labs
+// HTTP traffic, async polling, timeout/retry and result normalization.
+service ScannerService {
+  // Scan requests a TLS assessment for a single hostname. The scanner
+  // resolves, connects and returns a full result or a typed error.
+  // The Go API must not forward this endpoint publicly.
+  rpc Scan(ScanRequest) returns (ScanResponse);
+}
+
+// ─────────────────────────────────────────────
+// Request
+// ─────────────────────────────────────────────
+
+message ScanRequest {
+  // Normalized DNS hostname, lowercase, no scheme, no trailing dot.
+  // The scanner validates format; the API validates authorization first.
+  string host = 1;
+
+  // Deadline the scanner must respect for polling and retries, in
+  // milliseconds from the Unix epoch. Zero means use the scanner default.
+  int64 deadline_ms = 2;
+}
+
+// ─────────────────────────────────────────────
+// Response
+// ─────────────────────────────────────────────
+
+message ScanResponse {
+  // Top-level status of the assessment; mirrors SSL Labs status semantics.
+  AssessmentStatus status = 1;
+
+  // Human-readable explanation of the status, particularly for non-READY
+  // states. Empty string when status is READY.
+  string status_message = 2;
+
+  // Millisecond epoch timestamp when the scan was initiated.
+  int64 start_time_ms = 3;
+
+  // Millisecond epoch timestamp when the scan completed. Zero if not ready.
+  int64 test_time_ms = 4;
+
+  // Per-IP-address endpoint results. Empty when status is not READY.
+  repeated Endpoint endpoints = 5;
+
+  // Host-level certificate chain objects. Endpoints reference these by id.
+  repeated Certificate certs = 6;
+
+  // Structured error detail. Present when status is ERROR.
+  ScanError error = 7;
+}
+
+// ─────────────────────────────────────────────
+// Assessment status
+// ─────────────────────────────────────────────
+
+enum AssessmentStatus {
+  ASSESSMENT_STATUS_UNSPECIFIED = 0;
+  // Scan is complete; endpoints and certs are populated.
+  ASSESSMENT_STATUS_READY       = 1;
+  // DNS resolution is running; no endpoints yet.
+  ASSESSMENT_STATUS_DNS         = 2;
+  // TLS scan is in progress; partial data may be present.
+  ASSESSMENT_STATUS_IN_PROGRESS = 3;
+  // The scanner encountered a logical failure; see error field.
+  ASSESSMENT_STATUS_ERROR       = 4;
+}
+
+// ─────────────────────────────────────────────
+// Endpoint
+// ─────────────────────────────────────────────
+
+message Endpoint {
+  // IPv4 or IPv6 address of this endpoint.
+  string ip_address = 1;
+
+  // Human-readable status of this individual endpoint scan.
+  string status_message = 2;
+
+  // SSL Labs-style letter grade (A+, A, A-, B, C, D, E, F, T, M).
+  // Empty when the endpoint is not yet graded.
+  string grade = 3;
+
+  // True when the grade carries a warning that would lower it without
+  // the trust penalty applied by SSL Labs.
+  bool has_warnings = 4;
+
+  // TLS protocol and cipher suite details for this endpoint.
+  EndpointDetails details = 5;
+}
+
+// ─────────────────────────────────────────────
+// Endpoint details
+// ─────────────────────────────────────────────
+
+message EndpointDetails {
+  // TLS protocols supported by this endpoint.
+  repeated Protocol protocols = 1;
+
+  // Cipher suite groups, one per supported protocol.
+  repeated ProtocolSuites suites = 2;
+}
+
+// ─────────────────────────────────────────────
+// Protocol
+// ─────────────────────────────────────────────
+
+message Protocol {
+  // IANA numeric ID: 769 = TLS 1.0, 770 = TLS 1.1, 771 = TLS 1.2,
+  // 772 = TLS 1.3.
+  int32 id = 1;
+
+  // Protocol family name, e.g. "TLS".
+  string name = 2;
+
+  // Human-readable version string, e.g. "1.2" or "1.3".
+  string version = 3;
+}
+
+// ─────────────────────────────────────────────
+// Cipher suites
+// ─────────────────────────────────────────────
+
+message ProtocolSuites {
+  // Matches Protocol.id for the protocol this suite group applies to.
+  int32 protocol_id = 1;
+
+  // Ordered list of supported cipher suites for this protocol.
+  repeated CipherSuite list = 2;
+
+  // True when the server enforces cipher order preference; null/false when
+  // client order is used or unknown.
+  bool preference = 3;
+}
+
+message CipherSuite {
+  // Decimal IANA cipher suite ID.
+  int32 id = 1;
+
+  // IANA cipher suite name, e.g. "TLS_AES_256_GCM_SHA384".
+  string name = 2;
+
+  // Symmetric algorithm key strength in bits.
+  int32 cipher_strength = 3;
+
+  // Key-exchange algorithm type, e.g. "ECDH". Empty for TLS 1.3 suites.
+  string kx_type = 4;
+
+  // Key-exchange strength in bits. Zero when kx_type is empty.
+  int32 kx_strength = 5;
+
+  // Named group size in bits for ECDHE suites. Zero otherwise.
+  int32 named_group_bits = 6;
+
+  // IANA named group numeric ID, e.g. 23 for secp256r1. Zero otherwise.
+  int32 named_group_id = 7;
+
+  // Named group human-readable label, e.g. "secp256r1". Empty otherwise.
+  string named_group_name = 8;
+
+  // SSL Labs quality flag: 0 = insecure, 1 = weak.
+  // Field absent / zero-value means no quality flag is reported;
+  // it does NOT mean the suite is secure.
+  optional int32 q = 9;
+}
+
+// ─────────────────────────────────────────────
+// Certificate
+// ─────────────────────────────────────────────
+
+message Certificate {
+  // Opaque identifier used by the Go API to correlate certs across scans.
+  string id = 1;
+
+  // Full subject distinguished name, e.g. "CN=healthy.passport.test".
+  string subject = 2;
+
+  // Common names extracted from the subject CN.
+  repeated string common_names = 3;
+
+  // Subject Alternative Names (DNS entries only).
+  repeated string alt_names = 4;
+
+  // Full issuer distinguished name.
+  string issuer_subject = 5;
+
+  // Certificate validity start, millisecond epoch.
+  int64 not_before_ms = 6;
+
+  // Certificate expiration, millisecond epoch.
+  int64 not_after_ms = 7;
+
+  // Certificate position in the chain.
+  CertificateType cert_type = 8;
+}
+
+enum CertificateType {
+  CERTIFICATE_TYPE_UNSPECIFIED   = 0;
+  CERTIFICATE_TYPE_LEAF          = 1;
+  CERTIFICATE_TYPE_INTERMEDIATE  = 2;
+  CERTIFICATE_TYPE_ROOT          = 3;
+}
+
+// ─────────────────────────────────────────────
+// Error
+// ─────────────────────────────────────────────
+
+message ScanError {
+  ScanErrorCode code = 1;
+
+  // Human-readable description safe to surface in logs.
+  string message = 2;
+}
+
+enum ScanErrorCode {
+  SCAN_ERROR_CODE_UNSPECIFIED       = 0;
+  // The hostname failed format or authorization checks.
+  SCAN_ERROR_CODE_INVALID_HOST      = 1;
+  // DNS resolution returned no records.
+  SCAN_ERROR_CODE_DNS_FAILURE       = 2;
+  // The scanner could not establish a TLS connection.
+  SCAN_ERROR_CODE_CONNECTION_FAILED = 3;
+  // The upstream SSL Labs API returned a rate-limit response.
+  SCAN_ERROR_CODE_RATE_LIMITED      = 4;
+  // The scan exceeded the caller's deadline.
+  SCAN_ERROR_CODE_DEADLINE_EXCEEDED = 5;
+  // An unexpected internal failure occurred; see message for detail.
+  SCAN_ERROR_CODE_INTERNAL          = 6;
+}

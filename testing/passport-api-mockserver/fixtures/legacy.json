@@ -1,0 +1,93 @@
+{
+  "host": "legacy.passport.test",
+  "port": 443,
+  "protocol": "http",
+  "isPublic": false,
+  "status": "READY",
+  "statusMessage": "Assessment complete (synthetic legacy cipher demo)",
+  "startTime": 1797681570000,
+  "testTime": 1797681600000,
+  "endpoints": [
+    {
+      "ipAddress": "192.0.2.22",
+      "statusMessage": "Ready",
+      "grade": "F",
+      "hasWarnings": true,
+      "details": {
+        "protocols": [
+          {
+            "id": 769,
+            "name": "TLS",
+            "version": "1.0",
+            "q": 0
+          },
+          {
+            "id": 771,
+            "name": "TLS",
+            "version": "1.2"
+          }
+        ],
+        "suites": [
+          {
+            "protocol": 769,
+            "list": [
+              {
+                "id": 5,
+                "name": "TLS_RSA_WITH_RC4_128_SHA",
+                "cipherStrength": 128,
+                "kxType": "RSA",
+                "q": 0
+              },
+              {
+                "id": 47,
+                "name": "TLS_RSA_WITH_AES_128_CBC_SHA",
+                "cipherStrength": 128,
+                "kxType": "RSA",
+                "q": 1
+              }
+            ],
+            "preference": true
+          },
+          {
+            "protocol": 771,
+            "list": [
+              {
+                "id": 49199,
+                "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+                "cipherStrength": 128,
+                "kxType": "ECDH",
+                "kxStrength": 3072,
+                "namedGroupBits": 256,
+                "namedGroupId": 23,
+                "namedGroupName": "secp256r1"
+              },
+              {
+                "id": 47,
+                "name": "TLS_RSA_WITH_AES_128_CBC_SHA",
+                "cipherStrength": 128,
+                "kxType": "RSA",
+                "q": 1
+              }
+            ],
+            "preference": true
+          }
+        ]
+      }
+    }
+  ],
+  "certs": [
+    {
+      "id": "fixture-legacy",
+      "subject": "CN=legacy.passport.test",
+      "commonNames": [
+        "legacy.passport.test"
+      ],
+      "altNames": [
+        "legacy.passport.test"
+      ],
+      "issuerSubject": "CN=Passport Demo CA (not a real issuer)",
+      "notBefore": 1790812800000,
+      "notAfter": 1813363200000
+    }
+  ]
+}
