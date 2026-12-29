@@ -30,7 +30,9 @@ go.work.sum
 .env
 
 # Editor/IDE
+ .idea/*
  .idea/
+ .idea
  .vscode/
 
 # Passport monorepo local build and test outputs

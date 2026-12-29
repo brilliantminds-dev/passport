@@ -99,6 +99,43 @@ tasks:
         msg: Initialize Flutter in its learning story first.
     cmds: ['flutter pub get']
 
+  dart:deps:
+    desc: Restore Dart dependencies
+    dir: services/passport-api
+    preconditions:
+      - sh: test -f pubspec.yaml
+        msg: Initialize Dart in its learning story first.
+    cmds: ['dart pub get']
+    silent: true
+
+  dart:analyze:
+    desc: Dart static analysis and dependency inventory
+    dir: services/passport-api
+    cmds:
+      - task: dart:deps
+      - dart analyze --fatal-infos
+  dart:format:
+    desc: Format Dart source
+    dir: services/passport-api
+    cmds:
+      - dart format lib test
+      - task: dart:deps
+      - task: dart:analyze
+    silent: true
+
+
+  dart:lint:
+    desc: Check Dart formatting and Dart lint rules
+    dir: services/passport-api
+    cmds:
+      - task: dart:deps
+      - task: dart:format
+      - task: dart:analyze
+      - dart format --output=none --set-exit-if-changed lib test
+      - dart analyze --fatal-infos --fatal-warnings
+      - dart run build_runner build --delete-conflicting-outputs
+      - dart run build_runner test --delete-conflicting-outputs
+
   mobile:test:
     desc: Flutter unit and widget tests with coverage
     dir: mobile/passport-mobile
