@@ -1,0 +1,92 @@
+name: Build Failure Notification
+
+# Listens for completed workflow runs across all CI workflows and sends
+# a GitHub issue notification when any job fails.
+# Email delivery: configure GitHub notification settings for issue events
+# at github.com/settings/notifications to route to brilliantmindsdev@gmail.com
+#
+# Owner: Javar Harris — brilliant-mind / The Go Engineer
+
+on:
+  workflow_run:
+    workflows:
+      - "Passport Go API CI"
+      - "Passport C++ gRPC CI"
+      - "Passport Flutter Mobile CI"
+      - "GitHub PAT Rotation Reminder"
+    types:
+      - completed
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+env:
+  NOTIFY_EMAIL: brilliantmindsdev@gmail.com
+
+jobs:
+  notify:
+    name: Open failure issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only run when the triggering workflow actually failed
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+
+    steps:
+      - name: Check for duplicate open failure issue
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          run_id="${{ github.event.workflow_run.id }}"
+          count=$(gh issue list \
+            --repo ${{ github.repository }} \
+            --label "build-failure" \
+            --state open \
+            --search "run $run_id" \
+            --json number \
+            --jq 'length')
+          echo "open_count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Open build failure issue
+        if: ${{ steps.existing.outputs.open_count == '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          workflow="${{ github.event.workflow_run.name }}"
+          run_id="${{ github.event.workflow_run.id }}"
+          run_url="${{ github.event.workflow_run.html_url }}"
+          branch="${{ github.event.workflow_run.head_branch }}"
+          sha="${{ github.event.workflow_run.head_sha }}"
+          short_sha="${sha:0:7}"
+          triggered_by="${{ github.event.workflow_run.triggering_actor.login }}"
+          run_number="${{ github.event.workflow_run.run_number }}"
+
+          gh issue create \
+            --repo ${{ github.repository }} \
+            --title "❌ Build failed: $workflow (#$run_number) on $branch" \
+            --label "build-failure" \
+            --body "## Build failure — $workflow
+
+          | Field | Value |
+          |---|---|
+          | Workflow | \`$workflow\` |
+          | Branch | \`$branch\` |
+          | Commit | [\`$short_sha\`](${{ github.event.workflow_run.repository.html_url }}/commit/$sha) |
+          | Run | [#$run_number]($run_url) |
+          | Triggered by | \`$triggered_by\` |
+          | Conclusion | \`failure\` |
+
+          ### Next steps
+
+          1. Open the [failed run]($run_url) and inspect the logs
+          2. Fix the failing step on branch \`$branch\`
+          3. Push and confirm CI passes
+          4. Close this issue
+
+          **Notify:** ${{ env.NOTIFY_EMAIL }}
+
+          > To receive email for this issue, ensure GitHub notifications are set to
+          > email for Issues at [github.com/settings/notifications](https://github.com/settings/notifications).
+          > This issue was opened automatically by the build failure notification workflow."

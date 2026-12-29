@@ -1,0 +1,82 @@
+# Fly.io application configuration — Passport Go REST API
+#
+# Deployment model: Fly.io Machines (native, NOT Kubernetes).
+# Kubernetes manifests live in k8s/passport-api/ for the future
+# migration to a managed K8s cluster.
+#
+# Deploy:  fly deploy --config services/passport-api/fly.toml
+# Secrets: fly secrets set --config services/passport-api/fly.toml \
+#            GRPC_TARGET=passport-grpc.internal:50051 \
+#            OTEL_EXPORTER_OTLP_ENDPOINT=https://<collector>:4317 \
+#            OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer <token>"
+#
+# Owner: Javar Harris — brilliant-mind / The Go Engineer
+
+app            = "passport-api"
+primary_region = "iad"
+kill_signal    = "SIGINT"
+kill_timeout   = "10s"
+
+[build]
+  dockerfile = "testing/local-env/passport-api/Dockerfile"
+
+# ── Environment (non-secret) ─────────────────────────────────────────
+[env]
+  PORT                     = "3000"
+  OTEL_SERVICE_NAME        = "passport-api"
+  OTEL_RESOURCE_ATTRIBUTES = "deployment.environment=production,service.version=0.1.0"
+  # Secrets go through `fly secrets set`, never here:
+  #   GRPC_TARGET
+  #   OTEL_EXPORTER_OTLP_ENDPOINT
+  #   OTEL_EXPORTER_OTLP_HEADERS
+
+# ── HTTP service — public, HTTPS only, port 3000 ────────────────────
+# Fly.io terminates TLS and forwards to internal port 3000.
+# 50051 is NOT listed here — the scanner is reached over private
+# networking only (passport-grpc.internal:50051).
+[http_service]
+  internal_port        = 3000
+  force_https          = true
+  auto_stop_machines   = true
+  auto_start_machines  = true
+  min_machines_running = 1          # keep at least one warm for mobile clients
+
+  # Concurrency-based autoscaling — Fly scales machines when
+  # connections approach soft_limit.
+  [http_service.concurrency]
+    type       = "connections"
+    hard_limit = 500
+    soft_limit = 400
+
+# ── Rolling deploy strategy ──────────────────────────────────────────
+# Fly deploys one machine at a time by default; this makes it explicit.
+[deploy]
+  strategy      = "rolling"
+  wait_timeout  = "120s"   # wait up to 2 min for health checks to pass per machine
+
+# ── Health checks ────────────────────────────────────────────────────
+# Readiness: Fly will not send traffic until /readyz returns 200.
+# Liveness:  Fly restarts the machine if /healthz stops responding.
+[checks]
+  [checks.readiness]
+    grace_period = "5s"
+    interval     = "10s"
+    method       = "GET"
+    path         = "/readyz"
+    port         = 3000
+    timeout      = "3s"
+    type         = "http"
+
+  [checks.liveness]
+    grace_period = "10s"
+    interval     = "20s"
+    method       = "GET"
+    path         = "/healthz"
+    port         = 3000
+    timeout      = "5s"
+    type         = "http"
+
+# ── VM sizing ────────────────────────────────────────────────────────
+[[vm]]
+  size   = "shared-cpu-1x"
+  memory = "512mb"

@@ -1,0 +1,29 @@
+# Kubernetes Service — Passport C++ gRPC Scanner
+#
+# Type: ClusterIP — internal only, no external IP, no LoadBalancer.
+# Only pods within the cluster (specifically passport-api pods, enforced
+# by NetworkPolicy) can reach this service on port 50051.
+#
+# The API connects using the internal DNS name:
+#   passport-grpc-svc.passport.svc.cluster.local:50051
+#
+# This is the K8s equivalent of a VPC security group with no inbound
+# rule from the internet — traffic on 50051 never leaves the cluster.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: passport-grpc-svc
+  namespace: passport
+  labels:
+    app: passport-grpc
+    app.kubernetes.io/part-of: passport
+spec:
+  type: ClusterIP       # no external IP — internal cluster traffic only
+  selector:
+    app: passport-grpc
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051
+      protocol: TCP

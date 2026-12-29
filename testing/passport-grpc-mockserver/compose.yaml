@@ -1,0 +1,10 @@
+services:
+  grpc-mockserver:
+    image: tkpd/gripmock:latest
+    ports:
+      - "127.0.0.1:4770:4770"   # gRPC
+      - "127.0.0.1:4771:4771"   # gripmock REST admin (add/remove stubs at runtime)
+    volumes:
+      - ./passport_scanner.proto:/proto/passport_scanner.proto:ro
+      - ./fixtures:/stub:ro
+    command: --stub=/stub /proto/passport_scanner.proto

@@ -1,0 +1,281 @@
+[
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^healthy\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"host\": \"healthy.passport.test\",\n  \"port\": 443,\n  \"protocol\": \"http\",\n  \"isPublic\": false,\n  \"status\": \"READY\",\n  \"statusMessage\": \"Assessment complete (synthetic demo)\",\n  \"startTime\": 1797681570000,\n  \"testTime\": 1797681600000,\n  \"endpoints\": [\n    {\n      \"ipAddress\": \"192.0.2.10\",\n      \"statusMessage\": \"Ready\",\n      \"grade\": \"A\",\n      \"hasWarnings\": false,\n      \"details\": {\n        \"protocols\": [\n          {\n            \"id\": 771,\n            \"name\": \"TLS\",\n            \"version\": \"1.2\"\n          },\n          {\n            \"id\": 772,\n            \"name\": \"TLS\",\n            \"version\": \"1.3\"\n          }\n        ],\n        \"suites\": [\n          {\n            \"protocol\": 771,\n            \"list\": [\n              {\n                \"id\": 49199,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              },\n              {\n                \"id\": 49200,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\",\n                \"cipherStrength\": 256,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              }\n            ],\n            \"preference\": true\n          },\n          {\n            \"protocol\": 772,\n            \"list\": [\n              {\n                \"id\": 4865,\n                \"name\": \"TLS_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128\n              },\n              {\n                \"id\": 4866,\n                \"name\": \"TLS_AES_256_GCM_SHA384\",\n                \"cipherStrength\": 256\n              },\n              {\n                \"id\": 4867,\n                \"name\": \"TLS_CHACHA20_POLY1305_SHA256\",\n                \"cipherStrength\": 256\n              }\n            ],\n            \"preference\": null\n          }\n        ]\n      }\n    }\n  ],\n  \"certs\": [\n    {\n      \"id\": \"fixture-healthy\",\n      \"subject\": \"CN=healthy.passport.test\",\n      \"commonNames\": [\n        \"healthy.passport.test\"\n      ],\n      \"altNames\": [\n        \"healthy.passport.test\"\n      ],\n      \"issuerSubject\": \"CN=Passport Demo CA (not a real issuer)\",\n      \"notBefore\": 1790812800000,\n      \"notAfter\": 1813363200000\n    }\n  ]\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^expiring\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"host\": \"expiring.passport.test\",\n  \"port\": 443,\n  \"protocol\": \"http\",\n  \"isPublic\": false,\n  \"status\": \"READY\",\n  \"statusMessage\": \"Assessment complete (synthetic demo)\",\n  \"startTime\": 1797681570000,\n  \"testTime\": 1797681600000,\n  \"endpoints\": [\n    {\n      \"ipAddress\": \"192.0.2.11\",\n      \"statusMessage\": \"Ready\",\n      \"grade\": \"A\",\n      \"hasWarnings\": false,\n      \"details\": {\n        \"protocols\": [\n          {\n            \"id\": 771,\n            \"name\": \"TLS\",\n            \"version\": \"1.2\"\n          },\n          {\n            \"id\": 772,\n            \"name\": \"TLS\",\n            \"version\": \"1.3\"\n          }\n        ],\n        \"suites\": [\n          {\n            \"protocol\": 771,\n            \"list\": [\n              {\n                \"id\": 49199,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              },\n              {\n                \"id\": 49200,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\",\n                \"cipherStrength\": 256,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              }\n            ],\n            \"preference\": true\n          },\n          {\n            \"protocol\": 772,\n            \"list\": [\n              {\n                \"id\": 4865,\n                \"name\": \"TLS_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128\n              },\n              {\n                \"id\": 4866,\n                \"name\": \"TLS_AES_256_GCM_SHA384\",\n                \"cipherStrength\": 256\n              },\n              {\n                \"id\": 4867,\n                \"name\": \"TLS_CHACHA20_POLY1305_SHA256\",\n                \"cipherStrength\": 256\n              }\n            ],\n            \"preference\": null\n          }\n        ]\n      }\n    }\n  ],\n  \"certs\": [\n    {\n      \"id\": \"fixture-expiring\",\n      \"subject\": \"CN=expiring.passport.test\",\n      \"commonNames\": [\n        \"expiring.passport.test\"\n      ],\n      \"altNames\": [\n        \"expiring.passport.test\"\n      ],\n      \"issuerSubject\": \"CN=Passport Demo CA (not a real issuer)\",\n      \"notBefore\": 1790812800000,\n      \"notAfter\": 1798848000000\n    }\n  ]\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^expired\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"host\": \"expired.passport.test\",\n  \"port\": 443,\n  \"protocol\": \"http\",\n  \"isPublic\": false,\n  \"status\": \"READY\",\n  \"statusMessage\": \"Assessment complete (synthetic demo)\",\n  \"startTime\": 1797681570000,\n  \"testTime\": 1797681600000,\n  \"endpoints\": [\n    {\n      \"ipAddress\": \"192.0.2.12\",\n      \"statusMessage\": \"Ready\",\n      \"grade\": \"T\",\n      \"hasWarnings\": true,\n      \"details\": {\n        \"protocols\": [\n          {\n            \"id\": 771,\n            \"name\": \"TLS\",\n            \"version\": \"1.2\"\n          }\n        ],\n        \"suites\": [\n          {\n            \"protocol\": 771,\n            \"list\": [\n              {\n                \"id\": 49199,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              },\n              {\n                \"id\": 49200,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\",\n                \"cipherStrength\": 256,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              }\n            ],\n            \"preference\": true\n          }\n        ]\n      }\n    }\n  ],\n  \"certs\": [\n    {\n      \"id\": \"fixture-expired\",\n      \"subject\": \"CN=expired.passport.test\",\n      \"commonNames\": [\n        \"expired.passport.test\"\n      ],\n      \"altNames\": [\n        \"expired.passport.test\"\n      ],\n      \"issuerSubject\": \"CN=Passport Demo CA (not a real issuer)\",\n      \"notBefore\": 1790812800000,\n      \"notAfter\": 1795046400000\n    }\n  ]\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^multiple\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"host\": \"multiple.passport.test\",\n  \"port\": 443,\n  \"protocol\": \"http\",\n  \"isPublic\": false,\n  \"status\": \"READY\",\n  \"statusMessage\": \"Assessment complete (synthetic demo)\",\n  \"startTime\": 1797681570000,\n  \"testTime\": 1797681600000,\n  \"endpoints\": [\n    {\n      \"ipAddress\": \"192.0.2.20\",\n      \"statusMessage\": \"Ready\",\n      \"grade\": \"A\",\n      \"hasWarnings\": false,\n      \"details\": {\n        \"protocols\": [\n          {\n            \"id\": 771,\n            \"name\": \"TLS\",\n            \"version\": \"1.2\"\n          },\n          {\n            \"id\": 772,\n            \"name\": \"TLS\",\n            \"version\": \"1.3\"\n          }\n        ],\n        \"suites\": [\n          {\n            \"protocol\": 771,\n            \"list\": [\n              {\n                \"id\": 49199,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              },\n              {\n                \"id\": 49200,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\",\n                \"cipherStrength\": 256,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              }\n            ],\n            \"preference\": true\n          },\n          {\n            \"protocol\": 772,\n            \"list\": [\n              {\n                \"id\": 4865,\n                \"name\": \"TLS_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128\n              },\n              {\n                \"id\": 4866,\n                \"name\": \"TLS_AES_256_GCM_SHA384\",\n                \"cipherStrength\": 256\n              },\n              {\n                \"id\": 4867,\n                \"name\": \"TLS_CHACHA20_POLY1305_SHA256\",\n                \"cipherStrength\": 256\n              }\n            ],\n            \"preference\": null\n          }\n        ]\n      }\n    },\n    {\n      \"ipAddress\": \"192.0.2.21\",\n      \"statusMessage\": \"Ready\",\n      \"grade\": \"B\",\n      \"hasWarnings\": true,\n      \"details\": {\n        \"protocols\": [\n          {\n            \"id\": 771,\n            \"name\": \"TLS\",\n            \"version\": \"1.2\"\n          }\n        ],\n        \"suites\": [\n          {\n            \"protocol\": 771,\n            \"list\": [\n              {\n                \"id\": 49199,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              },\n              {\n                \"id\": 49200,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\",\n                \"cipherStrength\": 256,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              },\n              {\n                \"id\": 47,\n                \"name\": \"TLS_RSA_WITH_AES_128_CBC_SHA\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"RSA\",\n                \"q\": 1\n              }\n            ],\n            \"preference\": true\n          }\n        ]\n      }\n    }\n  ],\n  \"certs\": []\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^pending\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"host\": \"pending.passport.test\",\n  \"port\": 443,\n  \"protocol\": \"http\",\n  \"status\": \"IN_PROGRESS\",\n  \"statusMessage\": \"Synthetic assessment in progress\",\n  \"startTime\": 1797681600000,\n  \"endpoints\": [\n    {\n      \"ipAddress\": \"192.0.2.13\",\n      \"statusMessage\": \"In progress\"\n    }\n  ]\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^error\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"host\": \"error.passport.test\",\n  \"port\": 443,\n  \"status\": \"ERROR\",\n  \"statusMessage\": \"Synthetic assessment could not be completed\",\n  \"startTime\": 1797681600000\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^limited\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 429,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "Retry-After": [
+          "30"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Synthetic rate limit: retry later\"\n    }\n  ]\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^malformed\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\"host\": "
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^bad\\-request\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 400,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Synthetic invalid request\"\n    }\n  ]\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^unknown\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 404,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Synthetic report not found\"\n    }\n  ]\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^unavailable\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 503,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"errors\": [\n    {\n      \"message\": \"Synthetic service unavailable\"\n    }\n  ]\n}"
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assessments",
+      "queryStringParameters": {
+        "host": [
+          "^legacy\\.passport\\.test$"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json; charset=utf-8"
+        ],
+        "X-Passport-Mode": [
+          "mock"
+        ]
+      },
+      "body": "{\n  \"host\": \"legacy.passport.test\",\n  \"port\": 443,\n  \"protocol\": \"http\",\n  \"isPublic\": false,\n  \"status\": \"READY\",\n  \"statusMessage\": \"Assessment complete (synthetic legacy cipher demo)\",\n  \"startTime\": 1797681570000,\n  \"testTime\": 1797681600000,\n  \"endpoints\": [\n    {\n      \"ipAddress\": \"192.0.2.22\",\n      \"statusMessage\": \"Ready\",\n      \"grade\": \"F\",\n      \"hasWarnings\": true,\n      \"details\": {\n        \"protocols\": [\n          {\n            \"id\": 769,\n            \"name\": \"TLS\",\n            \"version\": \"1.0\",\n            \"q\": 0\n          },\n          {\n            \"id\": 771,\n            \"name\": \"TLS\",\n            \"version\": \"1.2\"\n          }\n        ],\n        \"suites\": [\n          {\n            \"protocol\": 769,\n            \"list\": [\n              {\n                \"id\": 5,\n                \"name\": \"TLS_RSA_WITH_RC4_128_SHA\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"RSA\",\n                \"q\": 0\n              },\n              {\n                \"id\": 47,\n                \"name\": \"TLS_RSA_WITH_AES_128_CBC_SHA\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"RSA\",\n                \"q\": 1\n              }\n            ],\n            \"preference\": true\n          },\n          {\n            \"protocol\": 771,\n            \"list\": [\n              {\n                \"id\": 49199,\n                \"name\": \"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"ECDH\",\n                \"kxStrength\": 3072,\n                \"namedGroupBits\": 256,\n                \"namedGroupId\": 23,\n                \"namedGroupName\": \"secp256r1\"\n              },\n              {\n                \"id\": 47,\n                \"name\": \"TLS_RSA_WITH_AES_128_CBC_SHA\",\n                \"cipherStrength\": 128,\n                \"kxType\": \"RSA\",\n                \"q\": 1\n              }\n            ],\n            \"preference\": true\n          }\n        ]\n      }\n    }\n  ],\n  \"certs\": [\n    {\n      \"id\": \"fixture-legacy\",\n      \"subject\": \"CN=legacy.passport.test\",\n      \"commonNames\": [\n        \"legacy.passport.test\"\n      ],\n      \"altNames\": [\n        \"legacy.passport.test\"\n      ],\n      \"issuerSubject\": \"CN=Passport Demo CA (not a real issuer)\",\n      \"notBefore\": 1790812800000,\n      \"notAfter\": 1813363200000\n    }\n  ]\n}"
+    }
+  }
+]

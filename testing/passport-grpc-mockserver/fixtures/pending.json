@@ -1,0 +1,17 @@
+{
+  "service": "ScannerService",
+  "method": "Scan",
+  "input": {
+    "equals": {
+      "host": "pending.passport.test"
+    }
+  },
+  "output": {
+    "data": {
+      "status": "ASSESSMENT_STATUS_IN_PROGRESS",
+      "status_message": "Scan in progress",
+      "start_time_ms": 1797681570000,
+      "test_time_ms": 0
+    }
+  }
+}

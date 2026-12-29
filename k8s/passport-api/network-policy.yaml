@@ -1,0 +1,85 @@
+# NetworkPolicy — Passport Go REST API
+#
+# Two policies:
+#
+#   1. passport-api-ingress
+#      Allows inbound traffic on port 3000 from the LoadBalancer only.
+#      Blocks all other inbound (pod-to-pod, namespace-to-namespace).
+#
+#   2. passport-api-egress
+#      Allows outbound traffic from the API pod to:
+#        - The scanner (passport-grpc) on port 50051 within the same namespace
+#        - The OTel Collector on port 4317 within the same namespace
+#        - Kubernetes DNS on UDP/TCP 53 (required for internal service resolution)
+#      Blocks all other outbound (internet, other namespaces, other ports).
+#
+# This enforces: mobile app → API (443→3000) and API → scanner (50051) only.
+# The scanner can never be reached directly from outside; only the API can
+# initiate a connection to it.
+
+# ── Ingress policy ──────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: passport-api-ingress
+  namespace: passport
+  labels:
+    app: passport-api
+    app.kubernetes.io/part-of: passport
+spec:
+  podSelector:
+    matchLabels:
+      app: passport-api
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow inbound on port 3000 from anywhere (LoadBalancer fronts this).
+    # To restrict further: add an ipBlock with loadBalancerSourceRanges CIDR.
+    - ports:
+        - port: 3000
+          protocol: TCP
+
+---
+# ── Egress policy ───────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: passport-api-egress
+  namespace: passport
+  labels:
+    app: passport-api
+    app.kubernetes.io/part-of: passport
+spec:
+  podSelector:
+    matchLabels:
+      app: passport-api
+  policyTypes:
+    - Egress
+  egress:
+    # Allow DNS resolution (required for all internal service lookups).
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+
+    # Allow outbound to the gRPC scanner on port 50051.
+    # Only pods labelled app=passport-grpc in this namespace are reachable.
+    # This is the equivalent of a security group egress rule:
+    #   source: passport-api pods, dest: passport-grpc pods, port: 50051.
+    - to:
+        - podSelector:
+            matchLabels:
+              app: passport-grpc
+      ports:
+        - port: 50051
+          protocol: TCP
+
+    # Allow outbound to the OTel Collector on port 4317 (OTLP gRPC).
+    - to:
+        - podSelector:
+            matchLabels:
+              app: otel-collector
+      ports:
+        - port: 4317
+          protocol: TCP

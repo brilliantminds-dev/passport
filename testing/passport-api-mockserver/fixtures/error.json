@@ -1,0 +1,7 @@
+{
+  "host": "error.passport.test",
+  "port": 443,
+  "status": "ERROR",
+  "statusMessage": "Synthetic assessment could not be completed",
+  "startTime": 1797681600000
+}

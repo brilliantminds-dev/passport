@@ -1,0 +1,60 @@
+{
+  "service": "ScannerService",
+  "method": "Scan",
+  "input": {
+    "equals": {
+      "host": "expired.passport.test"
+    }
+  },
+  "output": {
+    "data": {
+      "status": "ASSESSMENT_STATUS_READY",
+      "status_message": "",
+      "start_time_ms": 1797681570000,
+      "test_time_ms": 1797681600000,
+      "endpoints": [
+        {
+          "ip_address": "192.0.2.12",
+          "status_message": "Ready",
+          "grade": "T",
+          "has_warnings": true,
+          "details": {
+            "protocols": [
+              { "id": 771, "name": "TLS", "version": "1.2" }
+            ],
+            "suites": [
+              {
+                "protocol_id": 771,
+                "preference": true,
+                "list": [
+                  {
+                    "id": 49199,
+                    "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+                    "cipher_strength": 128,
+                    "kx_type": "ECDH",
+                    "kx_strength": 3072,
+                    "named_group_bits": 256,
+                    "named_group_id": 23,
+                    "named_group_name": "secp256r1"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "certs": [
+        {
+          "id": "fixture-expired",
+          "subject": "CN=expired.passport.test",
+          "common_names": ["expired.passport.test"],
+          "alt_names": ["expired.passport.test"],
+          "issuer_subject": "CN=Passport Demo CA (not a real issuer)",
+          "not_before_ms": 1790812800000,
+          "not_after_ms": 1795046400000,
+          "cert_type": "CERTIFICATE_TYPE_LEAF"
+        }
+      ]
+    }
+  }
+}

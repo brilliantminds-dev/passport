@@ -1,0 +1,135 @@
+# Pre-commit hook configuration — Passport monorepo
+#
+# Enforces formatting, linting, security scanning and quality guardrails
+# on every commit across Go, C++ and Dart/Flutter code.
+#
+# Install pre-commit:  brew install pre-commit
+# Activate on clone:   pre-commit install
+# Run all hooks now:   pre-commit run --all-files
+#
+# Owner: Javar Harris — brilliant-mind / The Go Engineer
+
+default_stages: [pre-commit]
+fail_fast: false   # run all hooks, report all failures at once
+
+repos:
+
+  # ── Universal guardrails ────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        name: Trim trailing whitespace
+      - id: end-of-file-fixer
+        name: Ensure files end with newline
+      - id: check-yaml
+        name: Validate YAML syntax
+        args: [--allow-multiple-documents]
+      - id: check-toml
+        name: Validate TOML syntax
+      - id: check-json
+        name: Validate JSON syntax
+      - id: check-merge-conflict
+        name: Detect merge conflict markers
+      - id: check-added-large-files
+        name: Block large file commits
+        args: [--maxkb=500]
+      - id: detect-private-key
+        name: Block private key commits
+      - id: no-commit-to-branch
+        name: Block direct commits to main
+        args: [--branch, main]
+      - id: mixed-line-ending
+        name: Enforce consistent line endings
+        args: [--fix=lf]
+
+  # ── Secret scanning ─────────────────────────────────────────────────
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.27.2
+    hooks:
+      - id: gitleaks
+        name: Scan for secrets (gitleaks)
+
+  # ── Go — passport-api ───────────────────────────────────────────────
+  - repo: https://github.com/dnephin/pre-commit-golang
+    rev: v0.5.1
+    hooks:
+      - id: go-fmt
+        name: Go — gofmt format
+        files: ^services/passport-api/
+      - id: go-vet
+        name: Go — go vet
+        files: ^services/passport-api/
+      - id: go-imports
+        name: Go — goimports (remove unused imports)
+        files: ^services/passport-api/
+        args: [-w]
+      - id: go-unit-tests
+        name: Go — unit tests
+        files: ^services/passport-api/
+
+  - repo: https://github.com/tekwizely/pre-commit-golang
+    rev: v1.0.0-rc.1
+    hooks:
+      - id: go-staticcheck-repo-mod
+        name: Go — staticcheck SAST
+        files: ^services/passport-api/
+
+  # ── C++ — passport-grpc ─────────────────────────────────────────────
+  - repo: https://github.com/pocc/pre-commit-clang-tools
+    rev: v1.3.5
+    hooks:
+      - id: clang-format
+        name: C++ — clang-format
+        files: ^services/passport-grpc/
+        args: [--style=file, -i]
+        types_or: [c++, c]
+      - id: clang-tidy
+        name: C++ — clang-tidy lint
+        files: ^services/passport-grpc/
+        args: [-warnings-as-errors=*, -p=services/passport-grpc/build]
+        types_or: [c++, c]
+      - id: cppcheck
+        name: C++ — cppcheck SAST
+        files: ^services/passport-grpc/
+        args:
+          - --enable=warning,style,performance,portability
+          - --error-exitcode=1
+          - --suppress=missingIncludeSystem
+        types_or: [c++, c]
+
+  # ── Dart / Flutter — mobile ─────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: dart-format
+        name: Dart — dart format
+        language: system
+        entry: dart format --output=none --set-exit-if-changed
+        files: ^mobile/passport-mobile/.*\.dart$
+        pass_filenames: true
+
+      - id: dart-analyze
+        name: Dart — dart analyze (unused imports, lint)
+        language: system
+        entry: bash -c 'cd mobile/passport-mobile && dart analyze --fatal-infos --fatal-warnings'
+        files: ^mobile/passport-mobile/.*\.dart$
+        pass_filenames: false
+
+  # ── Protobuf ────────────────────────────────────────────────────────
+  - repo: https://github.com/bufbuild/buf
+    rev: v1.54.0
+    hooks:
+      - id: buf-format
+        name: Proto — buf format
+        files: ^(proto|testing/passport-grpc-mockserver)/.*\.proto$
+      - id: buf-lint
+        name: Proto — buf lint
+        files: ^(proto|testing/passport-grpc-mockserver)/.*\.proto$
+
+  # ── Dockerfile ──────────────────────────────────────────────────────
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.13.1-beta
+    hooks:
+      - id: hadolint-docker
+        name: Dockerfile — hadolint
+        files: Dockerfile$

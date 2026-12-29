@@ -1,0 +1,19 @@
+{
+  "service": "ScannerService",
+  "method": "Scan",
+  "input": {
+    "equals": {
+      "host": "error.passport.test"
+    }
+  },
+  "output": {
+    "data": {
+      "status": "ASSESSMENT_STATUS_ERROR",
+      "status_message": "Assessment failed: internal scanner error",
+      "error": {
+        "code": "SCAN_ERROR_CODE_INTERNAL",
+        "message": "Synthetic internal failure (fixture)"
+      }
+    }
+  }
+}

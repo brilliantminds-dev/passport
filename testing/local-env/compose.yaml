@@ -1,0 +1,132 @@
+# Local Passport development environment.
+# Starts all services needed to develop and test the full stack locally:
+#   - passport-api-mockserver  REST mock (MockServer, port 1080)
+#   - passport-grpc-mockserver gRPC mock (gripmock, ports 4770/4771)
+#   - collector                OTel Collector (OTLP 4317/4318, Prometheus 8889)
+#   - otel-desktop-viewer      Trace/metric UI (port 8000)
+#   - passport-api             Go REST API     (port 8080)  — placeholder
+#   - passport-grpc            C++ scanner     (port 50051) — placeholder
+#
+# Run from repo root:
+#   docker compose -f testing/local-env/compose.yaml up -d
+# Or use the Taskfile shortcuts:
+#   task local:start
+#
+# Services marked [placeholder] will not start until their implementation
+# code is written; comment them in/out as needed during development.
+
+services:
+
+  # ── REST mock ───────────────────────────────────────────────────────
+  passport-api-mockserver:
+    image: mockserver/mockserver:9.4.1
+    container_name: passport-api-mockserver
+    ports:
+      - "127.0.0.1:1080:1080"
+    environment:
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/expectations.json
+    volumes:
+      - ../passport-api-mockserver/expectations.json:/config/expectations.json:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:1080/mockserver/status"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  # ── gRPC mock ───────────────────────────────────────────────────────
+  passport-grpc-mockserver:
+    image: tkpd/gripmock:latest
+    container_name: passport-grpc-mockserver
+    ports:
+      - "127.0.0.1:4770:4770"   # gRPC
+      - "127.0.0.1:4771:4771"   # gripmock REST admin
+    volumes:
+      - ../passport-grpc-mockserver/passport_scanner.proto:/proto/passport_scanner.proto:ro
+      - ../passport-grpc-mockserver/fixtures:/stub:ro
+    command: --stub=/stub /proto/passport_scanner.proto
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 4770 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 8s
+
+  # ── OTel desktop viewer ─────────────────────────────────────────────
+  otel-desktop-viewer:
+    image: ghcr.io/ctrlspice/otel-desktop-viewer:latest
+    container_name: otel-desktop-viewer
+    ports:
+      - "127.0.0.1:8000:8000"   # web UI
+      - "127.0.0.1:4317:4317"   # OTLP gRPC in  (collector forwards here)
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  # ── OTel Collector ──────────────────────────────────────────────────
+  collector:
+    build:
+      context: otel-collector
+      dockerfile: Dockerfile
+    container_name: passport-otel-collector
+    ports:
+      - "127.0.0.1:4318:4318"   # OTLP HTTP (services send here from host)
+      - "127.0.0.1:4319:4317"   # OTLP gRPC (services send here from host)
+      - "127.0.0.1:8889:8889"   # Prometheus metrics scrape
+    volumes:
+      - ./otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    depends_on:
+      otel-desktop-viewer:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:13133/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 8s
+
+  # ── Go API [placeholder] ────────────────────────────────────────────
+  # Uncomment when cmd/passport-api is implemented.
+  # passport-api:
+  #   build:
+  #     context: ../..
+  #     dockerfile: testing/local-env/passport-api/Dockerfile
+  #   container_name: passport-api
+  #   ports:
+  #     - "127.0.0.1:8080:8080"
+  #   environment:
+  #     GRPC_TARGET: passport-grpc-mockserver:4770
+  #     OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+  #     OTEL_SERVICE_NAME: passport-api
+  #     OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local
+  #   depends_on:
+  #     passport-grpc-mockserver:
+  #       condition: service_healthy
+  #     collector:
+  #       condition: service_healthy
+  #   restart: unless-stopped
+
+  # ── C++ gRPC scanner [placeholder] ──────────────────────────────────
+  # Uncomment when services/passport-grpc is implemented.
+  # passport-grpc:
+  #   build:
+  #     context: ../..
+  #     dockerfile: testing/local-env/passport-grpc/Dockerfile
+  #   container_name: passport-grpc
+  #   ports:
+  #     - "127.0.0.1:50051:50051"
+  #   environment:
+  #     OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+  #     OTEL_SERVICE_NAME: passport-grpc
+  #     OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local
+  #   depends_on:
+  #     collector:
+  #       condition: service_healthy
+  #   restart: unless-stopped

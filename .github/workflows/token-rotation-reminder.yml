@@ -1,0 +1,99 @@
+name: GitHub PAT Rotation Reminder
+
+# Runs daily and opens an issue on day 85 from the token creation date
+# so the owner knows to rotate the GitHub PAT before it expires at 90 days.
+# Update TOKEN_CREATED_DATE below every time the PAT is rotated.
+#
+# Owner: Javar Harris — brilliant-mind / The Go Engineer
+# Notify: brilliantmindsdev@gmail.com
+
+on:
+  schedule:
+    # 09:00 UTC daily
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  # ── UPDATE THIS DATE every time you rotate the PAT ──────────────────
+  TOKEN_CREATED_DATE: '2026-12-29'
+  # ────────────────────────────────────────────────────────────────────
+  ROTATION_WINDOW_DAYS: 85
+  NOTIFY_EMAIL: brilliantmindsdev@gmail.com
+
+jobs:
+  check-rotation:
+    name: Check PAT age and open reminder issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Calculate days since token creation
+        id: age
+        run: |
+          created="${{ env.TOKEN_CREATED_DATE }}"
+          today=$(date -u +%Y-%m-%d)
+          created_ts=$(date -d "$created" +%s)
+          today_ts=$(date -d "$today" +%s)
+          days=$(( (today_ts - created_ts) / 86400 ))
+          echo "days=$days" >> "$GITHUB_OUTPUT"
+          echo "today=$today" >> "$GITHUB_OUTPUT"
+          echo "PAT is $days days old (created $created)"
+
+      - name: Check for existing open reminder issue
+        id: existing
+        if: ${{ steps.age.outputs.days >= env.ROTATION_WINDOW_DAYS }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          count=$(gh issue list \
+            --repo ${{ github.repository }} \
+            --label "pat-rotation" \
+            --state open \
+            --json number \
+            --jq 'length')
+          echo "open_count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Open rotation reminder issue
+        if: >
+          steps.age.outputs.days >= env.ROTATION_WINDOW_DAYS &&
+          steps.existing.outputs.open_count == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --repo ${{ github.repository }} \
+            --title "🔑 Action required: rotate GitHub PAT (day ${{ steps.age.outputs.days }})" \
+            --label "pat-rotation,security" \
+            --body "## GitHub PAT rotation reminder
+
+          **Created:** \`${{ env.TOKEN_CREATED_DATE }}\`
+          **Today:** \`${{ steps.age.outputs.today }}\`
+          **Age:** ${{ steps.age.outputs.days }} days
+
+          The GitHub personal access token used for the Kiro MCP server is \
+          ${{ steps.age.outputs.days }} days old. Tokens should be rotated \
+          before day 90 to avoid service interruption.
+
+          ### Steps to rotate
+
+          1. Go to [GitHub → Settings → Developer settings → Fine-grained tokens](https://github.com/settings/tokens)
+          2. Revoke the current token
+          3. Generate a new token with the same scopes (repo, pull requests, notifications, audit logs)
+          4. Update \`~/.kiro/settings/mcp.json\` on your development machine with the new token
+          5. Update \`TOKEN_CREATED_DATE\` in \`.github/workflows/token-rotation-reminder.yml\` to today's date
+          6. Commit and push the workflow change
+          7. Close this issue
+
+          **Notify:** ${{ env.NOTIFY_EMAIL }}
+
+          > This issue was opened automatically by the token-rotation-reminder workflow."
+
+      - name: Log status (no action needed)
+        if: ${{ steps.age.outputs.days < env.ROTATION_WINDOW_DAYS }}
+        run: |
+          remaining=$(( ${{ env.ROTATION_WINDOW_DAYS }} - ${{ steps.age.outputs.days }} ))
+          echo "PAT is ${{ steps.age.outputs.days }} days old. Rotation reminder triggers in $remaining days."

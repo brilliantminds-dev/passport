@@ -1,0 +1,61 @@
+# Fly.io application configuration — Passport C++ gRPC Scanner
+#
+# Deployment model: Fly.io Machines (native, NOT Kubernetes).
+# Kubernetes manifests live in k8s/passport-grpc/ for the future
+# migration to a managed K8s cluster.
+#
+# SECURITY: This app has NO public endpoint. It is reachable only from
+# passport-api over Fly.io private networking on passport-grpc.internal:50051.
+# There is intentionally NO [http_service] and NO [[services]] block
+# that binds a public port. Fly.io private networking provides the
+# equivalent of a VPC security group — only apps in the same Fly.io
+# organization can resolve the .internal DNS name.
+#
+# Deploy:  fly deploy --config services/passport-grpc/fly.toml
+# Secrets: fly secrets set --config services/passport-grpc/fly.toml \
+#            OTEL_EXPORTER_OTLP_ENDPOINT=https://<collector>:4317 \
+#            OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer <token>"
+#
+# Owner: Javar Harris — brilliant-mind / The Go Engineer
+
+app            = "passport-grpc"
+primary_region = "iad"    # must match passport-api for minimal private network latency
+kill_signal    = "SIGTERM"
+kill_timeout   = "15s"
+
+[build]
+  dockerfile = "testing/local-env/passport-grpc/Dockerfile"
+
+# ── Environment (non-secret) ─────────────────────────────────────────
+[env]
+  GRPC_PORT                = "50051"
+  OTEL_SERVICE_NAME        = "passport-grpc"
+  OTEL_RESOURCE_ATTRIBUTES = "deployment.environment=production,service.version=0.1.0"
+
+# ── NO [http_service] and NO [[services]] block ──────────────────────
+# Port 50051 is intentionally NOT exposed publicly.
+# passport-api reaches this service at passport-grpc.internal:50051
+# over Fly.io's encrypted WireGuard private network (6PN).
+# No machine outside the Fly.io organization can reach this address.
+
+# ── Rolling deploy strategy ──────────────────────────────────────────
+[deploy]
+  strategy     = "rolling"
+  wait_timeout = "120s"
+
+# ── Health checks (internal only) ───────────────────────────────────
+# gRPC health protocol — the scanner must implement grpc.health.v1.Health.
+# Fly checks this internally; it is not reachable from the public internet.
+[checks]
+  [checks.grpc_liveness]
+    grace_period = "15s"
+    interval     = "20s"
+    port         = 50051
+    timeout      = "5s"
+    type         = "tcp"    # upgrade to grpc type once grpc health is implemented
+
+# ── VM sizing ────────────────────────────────────────────────────────
+# Scanner holds TLS scan state and performs concurrent polling.
+[[vm]]
+  size   = "shared-cpu-1x"
+  memory = "512mb"

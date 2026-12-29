@@ -30,8 +30,16 @@ go.work.sum
 .env
 
 # Editor/IDE
-# .idea/
-# .vscode/
+ .idea/*
+ .idea/
+ .idea
+ .vscode/
+
+# Kiro MCP config (contains secrets)
+.kiro/settings/mcp.json
+
+# Docker build cache
+testing/local-env/otel-collector/.docker-cache/
 
 # Passport monorepo local build and test outputs
 /services/passport-grpc/build/

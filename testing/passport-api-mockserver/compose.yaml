@@ -1,0 +1,9 @@
+services:
+  mockserver:
+    image: mockserver/mockserver:9.4.1
+    ports:
+      - "127.0.0.1:1080:1080"
+    environment:
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/expectations.json
+    volumes:
+      - ./expectations.json:/config/expectations.json:ro

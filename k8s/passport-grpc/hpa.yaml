@@ -1,0 +1,51 @@
+# Horizontal Pod Autoscaler — Passport C++ gRPC Scanner
+#
+# Scales based on CPU and memory. The scanner is CPU and memory
+# intensive during concurrent TLS polling; scale aggressively up,
+# conservatively down to avoid dropping in-progress scans.
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: passport-grpc-hpa
+  namespace: passport
+  labels:
+    app: passport-grpc
+    app.kubernetes.io/part-of: passport
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: passport-grpc
+
+  minReplicas: 2
+  maxReplicas: 8
+
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 55    # scanner is CPU-heavy; scale before saturation
+
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 65
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 15    # react fast — scan backlog builds quickly
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 600   # 10 min — don't kill pods mid-scan
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 180
