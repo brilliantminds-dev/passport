@@ -1,0 +1,55 @@
+# Fly.io application configuration — Passport Go REST API
+#
+# This is a scaffold configuration. It activates when cmd/passport-api
+# is implemented. Review and adjust resources, health checks, secrets
+# and environment variables before first deployment.
+#
+# Deploy:  fly deploy --config services/passport-api/fly.toml
+# Secrets: fly secrets set --config services/passport-api/fly.toml \
+#            GRPC_TARGET=<private-ip>:50051
+#
+# Owner: Javar Harris — brilliant-mind / The Go Engineer
+# Docs:  https://fly.io/docs/reference/configuration/
+
+app            = "passport-api"
+primary_region = "iad"          # us-east — adjust to your preferred region
+kill_signal    = "SIGINT"
+kill_timeout   = "10s"
+
+[build]
+  dockerfile = "testing/local-env/passport-api/Dockerfile"
+
+[env]
+  # Non-secret runtime configuration.
+  # Secrets (GRPC_TARGET, OTEL credentials) are set via `fly secrets set`.
+  PORT                        = "8080"
+  OTEL_SERVICE_NAME           = "passport-api"
+  OTEL_RESOURCE_ATTRIBUTES    = "deployment.environment=production"
+  # Set OTEL_EXPORTER_OTLP_ENDPOINT via fly secrets set once the
+  # collector is deployed.
+
+[http_service]
+  internal_port       = 8080
+  force_https         = true
+  auto_stop_machines  = true
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type       = "connections"
+    hard_limit = 500
+    soft_limit = 400
+
+[[vm]]
+  size   = "shared-cpu-1x"
+  memory = "256mb"
+
+[checks]
+  [checks.alive]
+    grace_period = "10s"
+    interval     = "15s"
+    method       = "GET"
+    path         = "/healthz"
+    port         = 8080
+    timeout      = "5s"
+    type         = "http"

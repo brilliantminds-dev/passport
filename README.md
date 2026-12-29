@@ -204,6 +204,62 @@ ShieldLens is not yet started. It is scoped as a future learning story after the
 
 ---
 
+## Deployment
+
+### Fly.io
+
+Each backend service deploys independently to [Fly.io](https://fly.io) using its own `fly.toml` scaffold. The scanner has no public endpoint — it runs on Fly.io private networking and is only reachable from the Go API via the internal DNS name `passport-grpc.internal:50051`.
+
+| Service | Config | App name | Public |
+|---|---|---|---|
+| Go REST API | `services/passport-api/fly.toml` | `passport-api` | Yes — HTTPS on custom domain |
+| C++ scanner | `services/passport-grpc/fly.toml` | `passport-grpc` | No — private network only |
+
+Both configs are scaffolds. They activate when implementation code is complete.
+
+**Deploy the API:**
+```bash
+fly deploy --config services/passport-api/fly.toml
+fly secrets set --config services/passport-api/fly.toml \
+  GRPC_TARGET=passport-grpc.internal:50051 \
+  OTEL_EXPORTER_OTLP_ENDPOINT=<collector-address>
+```
+
+**Deploy the scanner:**
+```bash
+fly deploy --config services/passport-grpc/fly.toml
+fly secrets set --config services/passport-grpc/fly.toml \
+  OTEL_EXPORTER_OTLP_ENDPOINT=<collector-address>
+```
+
+Both services run in the same Fly.io region (`iad`) so private networking latency is minimal. The scanner `fly.toml` uses a raw TCP service on port 50051 (gRPC); the API `fly.toml` uses an HTTP service with `force_https = true`. Neither config commits secrets — all sensitive values go through `fly secrets set`.
+
+### Kubernetes (planned)
+
+Kubernetes is the planned production path after Fly.io proves the architecture. Each service gets its own Deployment, Service and HorizontalPodAutoscaler. The scanner Service will be `ClusterIP`-only (no external exposure). Config maps and Secrets will replace the Fly.io env/secrets model. The OTel Collector will deploy as a DaemonSet or sidecar depending on the cluster topology.
+
+---
+
+## GitHub Actions workflows
+
+| Workflow | File | Trigger |
+|---|---|---|
+| Go API CI | `.github/workflows/go-api.yml` | Push/PR touching `services/passport-api/` |
+| C++ gRPC CI | `.github/workflows/cpp-grpc.yml` | Push/PR touching `services/passport-grpc/` |
+| Flutter Mobile CI | `.github/workflows/flutter-mobile.yml` | Push/PR touching `mobile/passport-mobile/` |
+| Build failure notification | `.github/workflows/notify-on-failure.yml` | Any CI workflow completes with `failure` |
+| PAT rotation reminder | `.github/workflows/token-rotation-reminder.yml` | Daily schedule (09:00 UTC) |
+
+### Build failure notifications
+
+When any CI workflow fails, `notify-on-failure.yml` opens a GitHub issue labelled `build-failure` with a direct link to the failed run, the branch, commit SHA and suggested fix steps. GitHub delivers an email to `brilliantmindsdev@gmail.com` for every new issue — ensure issue notifications are enabled at [github.com/settings/notifications](https://github.com/settings/notifications).
+
+### PAT rotation reminder
+
+`token-rotation-reminder.yml` runs daily and opens a `pat-rotation` issue on day 85 from the token creation date, giving a 5-day window before the 90-day expiry. To reset the clock after rotating the token, update `TOKEN_CREATED_DATE` in that workflow file, commit and push.
+
+---
+
 ## Running locally
 
 ### Prerequisites

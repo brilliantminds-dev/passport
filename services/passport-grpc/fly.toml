@@ -1,0 +1,50 @@
+# Fly.io application configuration — Passport C++ gRPC Scanner
+#
+# This is a scaffold configuration. It activates when the C++ scanner
+# implementation is complete. The scanner runs on Fly.io private networking
+# only — it has no public endpoint. The Go API reaches it via the internal
+# DNS name passport-grpc.internal on port 50051.
+#
+# Deploy:  fly deploy --config services/passport-grpc/fly.toml
+# Secrets: fly secrets set --config services/passport-grpc/fly.toml \
+#            OTEL_EXPORTER_OTLP_ENDPOINT=<collector-internal-address>
+#
+# Owner: Javar Harris — brilliant-mind / The Go Engineer
+# Docs:  https://fly.io/docs/reference/configuration/
+
+app            = "passport-grpc"
+primary_region = "iad"          # must match passport-api region for low-latency private networking
+kill_signal    = "SIGTERM"
+kill_timeout   = "15s"
+
+[build]
+  dockerfile = "testing/local-env/passport-grpc/Dockerfile"
+
+[env]
+  # Non-secret runtime configuration.
+  # Secrets (OTEL credentials, any upstream keys) set via `fly secrets set`.
+  GRPC_PORT                   = "50051"
+  OTEL_SERVICE_NAME           = "passport-grpc"
+  OTEL_RESOURCE_ATTRIBUTES    = "deployment.environment=production"
+
+# gRPC service — not exposed publicly.
+# Fly.io private networking routes passport-api → passport-grpc.internal:50051
+# No [http_service] block; use [services] with tcp handler for gRPC.
+[[services]]
+  protocol   = "tcp"
+  internal_port = 50051
+
+  # Private networking only — no public IP binding.
+  # Remove or adjust if Fly.io private networking configuration changes.
+  [[services.ports]]
+    port = 50051
+
+  [[services.tcp_checks]]
+    grace_period  = "15s"
+    interval      = "20s"
+    timeout       = "5s"
+    restart_limit = 3
+
+[[vm]]
+  size   = "shared-cpu-1x"
+  memory = "512mb"            # scanner holds TLS scan state in memory
