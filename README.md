@@ -1,8 +1,8 @@
-# Passport | TLS & Certificate Intelligence
+# Passport | TLS & Certificate Intelligence  - In Current Development - Coming Soon to a mobile app near you :) 
 
 **Owner:** Javar Harris (aka The Go Engineer, aka brilliant-mind) · **Brilliant Mind Software**
 
-Passport is a private, multi-language cybersecurity application for examining the TLS posture of internet-facing domains. It will let users request and track asynchronous SSL Labs assessments and view normalized, actionable findings: certificate subject/issuer, expiration, full certificate chain (leaf, issuing/intermediate CA and root CA when available), protocol versions, cipher suites, trust and security findings, and endpoint grades. It is a learning-driven project under active development; features below describe the target architecture, not a deployed product.
+Passport is a private, multi-language cybersecurity application for examining the TLS posture of internet-facing domains. It will let users request and track asynchronous SSL Labs assessments and view normalized, actionable findings: certificate subject/issuer, expiration, full certificate chain (leaf, issuing/intermediate CA and root CA when available), protocol versions, cipher suites, trust and security findings, and endpoint grades. It is a spare time/hobby, fine tuning of TDD(Test Driven Development driven project under active development; features below describe the target architecture.
 
 ## Architecture
 
@@ -58,8 +58,6 @@ Install [Task](https://taskfile.dev), Go, CMake/Clang and Flutter as needed. Fro
 | Go API | `task api:test` | `task api:format` | `task api:lint` | `task api:analysis` |
 | C++ scanner | `task grpc:test` | `task grpc:format` | `task grpc:lint` | `task grpc:analysis` |
 | Flutter | `task mobile:test` | `task mobile:format` | `task mobile:lint` | `task mobile:analysis` |
-
-Start one story at a time (WIP = 1). Study the lesson and UML, sketch pseudocode, write a failing unit test and mocks, implement only the behavior required, refactor, and run the quality gates. Unit tests must not call real SSL Labs or require credentials. Bouncer remains a separate Java repository.
 
 ## Project boards
 
